@@ -113,7 +113,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// </summary>
     /// <typeparam name="TBehavior">The behavior type.</typeparam>
     public CqrsBuilder AddBehavior<TBehavior>()
-        where TBehavior : class
+        where TBehavior : class, IPipelineBehaviorMarker
     {
         Services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(TBehavior));
         return this;
@@ -132,24 +132,10 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// Registers a strongly-typed pipeline behavior for a specific request/response pair.
     /// </summary>
     public CqrsBuilder AddBehavior<TRequest, TResponse, TBehavior>()
-        where TRequest : IRequest
+        where TRequest : IRequest<TResponse>
         where TBehavior : class, IPipelineBehavior<TRequest, TResponse>
     {
         Services.AddSingleton<IPipelineBehavior<TRequest, TResponse>, TBehavior>();
-        return this;
-    }
-
-    /// <summary>
-    /// Registers a command-only pipeline behavior.
-    /// </summary>
-    /// <typeparam name="TBehavior">The behavior type.</typeparam>
-    /// <remarks>
-    /// Command-only behaviors are excluded from query pipelines.
-    /// </remarks>
-    public CqrsBuilder AddCommandBehavior<TBehavior>()
-        where TBehavior : class, ICommandOnlyPipelineBehavior
-    {
-        Services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(TBehavior));
         return this;
     }
 
@@ -158,21 +144,40 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// </summary>
     public CqrsBuilder AddCommandBehavior(Type behaviorType)
     {
+        EnsureNotMixedPipelineBehavior(behaviorType);
+
         if (!behaviorType.GetInterfaces()
-             .Any(i => i == typeof(ICommandOnlyPipelineBehavior)))
+            .Any(i => i.IsGenericType &&
+                      i.GetGenericTypeDefinition() == typeof(ICommandPipelineBehavior<,>)))
+        {
             throw new InvalidPipelineBehaviorException(
-                $"'{behaviorType.Name}' must implement ICommandOnlyPipelineBehavior.");
+                $"'{behaviorType.Name}' must implement ICommandPipelineBehavior<,>.");
+        }
 
         Services.AddSingleton(typeof(IPipelineBehavior<,>), behaviorType);
         return this;
     }
 
     /// <summary>
-    /// Applies pipeline decorators to handlers.
+    /// Registers a query-only pipeline behavior by runtime type.
     /// </summary>
-    /// <remarks>
-    /// This method ensures decorators are applied only once.
-    /// </remarks>
+    public CqrsBuilder AddQueryBehavior(Type behaviorType)
+    {
+        EnsureNotMixedPipelineBehavior(behaviorType);
+
+        if (!behaviorType.GetInterfaces()
+            .Any(i => i.IsGenericType &&
+                      i.GetGenericTypeDefinition() == typeof(IQueryPipelineBehavior<,>)))
+        {
+            throw new InvalidPipelineBehaviorException(
+                $"'{behaviorType.Name}' must implement IQueryPipelineBehavior<,>.");
+        }
+
+        Services.AddSingleton(typeof(IPipelineBehavior<,>), behaviorType);
+        return this;
+    }
+
+
     internal void ApplyDecorators()
     {
         if (_decorated) return;
@@ -181,5 +186,24 @@ public sealed class CqrsBuilder(IServiceCollection services)
         Services.TryDecorate(typeof(IQueryHandler<,>), typeof(QueryHandlerPipelineDecorator<,>));
         Services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandHandlerPipelineDecorator<>));
         Services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandHandlerPipelineDecorator<,>));
+    }
+
+    private static void EnsureNotMixedPipelineBehavior(Type behaviorType)
+    {
+        var interfaces = behaviorType.GetInterfaces();
+
+        var isCommand = interfaces.Any(i =>
+            i.IsGenericType &&
+            i.GetGenericTypeDefinition() == typeof(ICommandPipelineBehavior<,>));
+
+        var isQuery = interfaces.Any(i =>
+            i.IsGenericType &&
+            i.GetGenericTypeDefinition() == typeof(IQueryPipelineBehavior<,>));
+
+        if (isCommand && isQuery)
+        {
+            throw new InvalidPipelineBehaviorException(
+                $"'{behaviorType.Name}' cannot implement both ICommandPipelineBehavior<,> and IQueryPipelineBehavior<,>.");
+        }
     }
 }

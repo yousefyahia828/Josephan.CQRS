@@ -13,21 +13,33 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
     private static readonly MethodInfo _convertTaskDefinition =
         typeof(CommandSender).GetMethod(nameof(ConvertTask), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+
     public Task Send(ICommand command, CancellationToken ct = default)
     {
         var commandType = command.GetType();
+
         var invoker = _voidCache.GetOrAdd(commandType, BuildVoidInvoker);
-        var handler = serviceProvider.GetRequiredService(typeof(ICommandHandler<>).MakeGenericType(commandType));
+
+        var handlerType = typeof(ICommandHandler<>).MakeGenericType(commandType);
+        var handler = serviceProvider.GetRequiredService(handlerType);
+
         return invoker(handler, command, ct);
     }
 
     public async Task<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct = default)
     {
         var commandType = command.GetType();
-        var invoker = _genericCache.GetOrAdd(commandType, BuildGenericInvoker<TResponse>);
-        var handler = serviceProvider.GetRequiredService(typeof(ICommandHandler<,>).MakeGenericType(commandType, typeof(TResponse)));
+
+        var invoker = _genericCache.GetOrAdd(
+            commandType,
+            _ => BuildGenericInvoker<TResponse>(commandType));
+
+        var handlerType = typeof(ICommandHandler<,>).MakeGenericType(commandType, typeof(TResponse));
+        var handler = serviceProvider.GetRequiredService(handlerType);
+
         return (TResponse)await invoker(handler, command, ct);
     }
+
 
     private static Func<object, object, CancellationToken, Task> BuildVoidInvoker(Type commandType)
     {
@@ -45,13 +57,19 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
             ctParam);
 
         return Expression.Lambda<Func<object, object, CancellationToken, Task>>(
-            call, handlerParam, cmdParam, ctParam).Compile();
+            call,
+            handlerParam,
+            cmdParam,
+            ctParam
+        ).Compile();
     }
+
 
     private static Func<object, object, CancellationToken, Task<object>> BuildGenericInvoker<TResponse>(Type commandType)
     {
         var handlerType = typeof(ICommandHandler<,>).MakeGenericType(commandType, typeof(TResponse));
         var handleMethod = handlerType.GetMethod("Handle", BindingFlags.Public | BindingFlags.Instance)!;
+
         var convertTask = _convertTaskDefinition.MakeGenericMethod(typeof(TResponse));
 
         var handlerParam = Expression.Parameter(typeof(object), "handler");
@@ -67,7 +85,11 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
         var converted = Expression.Call(convertTask, call);
 
         return Expression.Lambda<Func<object, object, CancellationToken, Task<object>>>(
-            converted, handlerParam, cmdParam, ctParam).Compile();
+            converted,
+            handlerParam,
+            cmdParam,
+            ctParam
+        ).Compile();
     }
 
     private static async Task<object> ConvertTask<TResponse>(Task<TResponse> task)

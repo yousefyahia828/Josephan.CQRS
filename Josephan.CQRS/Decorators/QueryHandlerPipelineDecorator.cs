@@ -10,12 +10,16 @@ internal sealed class QueryHandlerPipelineDecorator<TQuery, TResponse>
         IQueryHandler<TQuery, TResponse> inner,
         IEnumerable<IPipelineBehavior<TQuery, TResponse>> behaviors)
     {
-        var filteredBehaviors = behaviors
-            .Where(static x => x is not ICommandOnlyPipelineBehavior)
+        Console.WriteLine(behaviors.Count());
+
+        var filtered = behaviors
+            .Where(b => b is not ICommandBehaviorMarker)
             .ToArray();
 
+        Console.WriteLine(filtered.Length);
+
         _pipeline = PipelineBuilder.Build(
-            filteredBehaviors,
+            filtered,
             (req, token) => inner.Handle(req, token));
     }
 

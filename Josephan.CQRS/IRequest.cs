@@ -3,4 +3,4 @@
 /// <summary>
 /// Marker interface for all requests (commands and queries).
 /// </summary>
-public interface IRequest;
+public interface IRequest<out TResponse>;

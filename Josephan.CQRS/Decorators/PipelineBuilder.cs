@@ -5,7 +5,7 @@ internal static class PipelineBuilder
     public static RequestHandlerDelegate<TRequest, TResponse> Build<TRequest, TResponse>(
         IEnumerable<IPipelineBehavior<TRequest, TResponse>> behaviors,
         RequestHandlerDelegate<TRequest, TResponse> handler)
-        where TRequest : IRequest
+        where TRequest : IRequest<TResponse>
     {
         var array = behaviors as IPipelineBehavior<TRequest, TResponse>[]
                     ?? [.. behaviors];

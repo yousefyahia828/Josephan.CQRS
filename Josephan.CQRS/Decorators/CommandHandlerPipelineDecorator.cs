@@ -10,8 +10,12 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand>
         ICommandHandler<TCommand> inner,
         IEnumerable<IPipelineBehavior<TCommand, Unit>> behaviors)
     {
+        var filtered = behaviors
+            .Where(b => b is not IQueryBehaviorMarker)
+            .ToArray();
+
         _pipeline = PipelineBuilder.Build(
-            behaviors,
+            filtered,
             async (req, token) =>
             {
                 await inner.Handle(req, token);
@@ -24,15 +28,24 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand>
 }
 
 
-internal sealed class CommandHandlerPipelineDecorator<TCommand, TResponse>(
-    ICommandHandler<TCommand, TResponse> inner,
-    IEnumerable<IPipelineBehavior<TCommand, TResponse>> behaviors)
+internal sealed class CommandHandlerPipelineDecorator<TCommand, TResponse>
     : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {
-    private readonly RequestHandlerDelegate<TCommand, TResponse> _pipeline = PipelineBuilder.Build(
-            behaviors,
+    private readonly RequestHandlerDelegate<TCommand, TResponse> _pipeline;
+
+    public CommandHandlerPipelineDecorator(
+        ICommandHandler<TCommand, TResponse> inner,
+        IEnumerable<IPipelineBehavior<TCommand, TResponse>> behaviors)
+    {
+        var filtered = behaviors
+            .Where(b => b is not IQueryBehaviorMarker)
+            .ToArray();
+
+        _pipeline = PipelineBuilder.Build(
+            filtered,
             (req, token) => inner.Handle(req, token));
+    }
 
     public Task<TResponse> Handle(
         TCommand command,

@@ -11,15 +11,15 @@
 public delegate Task<TResponse> RequestHandlerDelegate<TRequest, TResponse>(
     TRequest request,
     CancellationToken ct)
-    where TRequest : IRequest;
+    where TRequest : IRequest<TResponse>;
 
 /// <summary>
 /// Defines a behavior in the request/response pipeline.
 /// </summary>
 /// <typeparam name="TRequest">The type of the request.</typeparam>
 /// <typeparam name="TResponse">The type of the response.</typeparam>
-public interface IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest
+public interface IPipelineBehavior<TRequest, TResponse> : IPipelineBehaviorMarker
+    where TRequest : IRequest<TResponse>
 {
     /// <summary>
     /// Handles the request and invokes the next delegate in the pipeline.
@@ -33,3 +33,8 @@ public interface IPipelineBehavior<TRequest, TResponse>
         RequestHandlerDelegate<TRequest, TResponse> next,
         CancellationToken ct);
 }
+
+/// <summary>
+/// Represents a marker interface for pipeline behaviors
+/// </summary>
+public interface IPipelineBehaviorMarker;

@@ -8,7 +8,7 @@ internal static class PipelineCache
     public static RequestHandlerDelegate<TRequest, TResponse> GetOrCreate<TRequest, TResponse>(
         IPipelineBehavior<TRequest, TResponse>[] behaviors,
         RequestHandlerDelegate<TRequest, TResponse> handler)
-        where TRequest : IRequest
+        where TRequest : IRequest<TResponse>
     {
         if (behaviors.Length == 0)
             return handler;
@@ -23,7 +23,7 @@ internal static class PipelineCache
     private static RequestHandlerDelegate<TRequest, TResponse> BuildPipeline<TRequest, TResponse>(
         IPipelineBehavior<TRequest, TResponse>[] behaviors,
         RequestHandlerDelegate<TRequest, TResponse> handler)
-        where TRequest : IRequest
+        where TRequest : IRequest<TResponse>
     {
         var pipeline = handler;
         for (int i = behaviors.Length - 1; i >= 0; i--)
