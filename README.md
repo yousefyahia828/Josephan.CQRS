@@ -166,4 +166,4 @@ services.AddCQRS(typeof(Program).Assembly, cfg =>
 
 ## License
 
-MIT © [Yousef Yahia](https://github.com/yousef-yahia)
+MIT © [Yousef Yahia](https://github.com/yousefyahia828)
