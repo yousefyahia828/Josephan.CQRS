@@ -131,17 +131,17 @@ public class UserService(ISender sender, INotificationPublisher publisher)
 ### Define a Behavior
 
 ```csharp
-public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest
+public class LoggingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
+    where TReq : IRequest<TRes>
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TRequest, TResponse> next,
+    public async Task<TRes> Handle(
+        TReq request,
+        RequestHandlerDelegate<TReq, TRes> next,
         CancellationToken ct)
     {
-        Console.WriteLine($"Handling {typeof(TRequest).Name}");
+        Console.WriteLine($"Handling {typeof(TReq).Name}");
         var response = await next(request, ct);
-        Console.WriteLine($"Handled {typeof(TRequest).Name}");
+        Console.WriteLine($"Handled {typeof(TReq).Name}");
         return response;
     }
 }
@@ -150,19 +150,75 @@ public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
 ### Register Behaviors
 
 ```csharp
-// Open-generic (applies to all requests)
+// Open-generic — applies to all requests
 services.AddCQRS(typeof(Program).Assembly, cfg =>
 {
     cfg.AddBehavior(typeof(ValidationBehavior<,>));
     cfg.AddBehavior(typeof(LoggingBehavior<,>));
 });
 
-// Closed-generic (applies to a specific request)
+// Closed-generic — applies to a specific request/response pair
 services.AddCQRS(typeof(Program).Assembly, cfg =>
 {
     cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
 });
 ```
+
+### Command-Only Behaviors
+
+Use `ICommandPipelineBehavior<,>` to apply a behavior exclusively to commands:
+
+```csharp
+public class AuditBehavior<TReq, TRes> : ICommandPipelineBehavior<TReq, TRes>
+    where TReq : IRequest<TRes>
+{
+    public async Task<TRes> Handle(
+        TReq command,
+        RequestHandlerDelegate<TReq, TRes> next,
+        CancellationToken ct)
+    {
+        // audit logic
+        return await next(command, ct);
+    }
+}
+```
+
+```csharp
+services.AddCQRS(typeof(Program).Assembly, cfg =>
+{
+    cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
+});
+```
+
+> A behavior cannot implement both `ICommandPipelineBehavior<,>` and `IQueryPipelineBehavior<,>` at the same time.
+
+### Query-Only Behaviors
+
+Use `IQueryPipelineBehavior<,>` to apply a behavior exclusively to queries:
+
+```csharp
+public class CachingBehavior<TReq, TRes> : IQueryPipelineBehavior<TReq, TRes>
+    where TReq : IQuery<TRes>
+{
+    public async Task<TRes> Handle(
+        TReq query,
+        RequestHandlerDelegate<TReq, TRes> next,
+        CancellationToken ct)
+    {
+        // caching logic
+        return await next(query, ct);
+    }
+}
+```
+
+```csharp
+services.AddCQRS(typeof(Program).Assembly, cfg =>
+{
+    cfg.AddQueryBehavior(typeof(CachingBehavior<,>));
+});
+```
+
+> Registering a behavior with the wrong method will throw an `InvalidPipelineBehaviorException` at startup.
 
 ## License
 
