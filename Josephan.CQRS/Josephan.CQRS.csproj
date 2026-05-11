@@ -6,16 +6,27 @@
 		<Nullable>enable</Nullable>
 
 		<PackageId>Josephan.CQRS</PackageId>
-		<Version>2.0.0</Version>
+		<Version>2.0.1</Version>
 		<Authors>Yousef Yahia</Authors>
 		<Description>A lightweight, high-performance CQRS library for .NET</Description>
 		<PackageTags>cqrs;mediator;dotnet;pipeline</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+
 		<RepositoryUrl>https://github.com/yousefyahia828/Josephan.CQRS</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
-		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageProjectUrl>https://github.com/yousef-yahia/Josephan.CQRS</PackageProjectUrl>
+
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+		<IncludeSymbols>false</IncludeSymbols>
+
+		<PublishRepositoryUrl>false</PublishRepositoryUrl>
+		<EmbedUntrackedSources>false</EmbedUntrackedSources>
+
+		<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -23,8 +34,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
-	  <PackageReference Include="Scrutor" Version="7.0.0" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageReference Include="Scrutor" Version="7.0.0" />
 	</ItemGroup>
 
 </Project>
