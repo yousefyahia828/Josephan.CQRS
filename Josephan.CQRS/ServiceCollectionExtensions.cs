@@ -1,6 +1,7 @@
 ﻿using Josephan.CQRS.Decorators;
 using Josephan.CQRS.Dispatching;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace Josephan.CQRS;
@@ -12,6 +13,7 @@ namespace Josephan.CQRS;
 /// Includes automatic registration of handlers, dispatchers, and pipeline behaviors,
 /// along with optional configuration of custom behaviors and decorators.
 /// </remarks>
+[DebuggerStepThrough]
 public static class ServiceCollectionExtensions
 {
     /// <summary>
@@ -99,6 +101,7 @@ public static class ServiceCollectionExtensions
 /// Used to register pipeline behaviors that can intercept commands and queries,
 /// such as validation, logging, caching, or transactional behaviors.
 /// </remarks>
+[DebuggerStepThrough]
 public sealed class CqrsBuilder(IServiceCollection services)
 {
     /// <summary>

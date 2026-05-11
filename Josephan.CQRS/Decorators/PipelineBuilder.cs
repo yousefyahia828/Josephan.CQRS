@@ -1,5 +1,8 @@
-﻿namespace Josephan.CQRS.Decorators;
+﻿using System.Diagnostics;
 
+namespace Josephan.CQRS.Decorators;
+
+[DebuggerStepThrough]
 internal static class PipelineBuilder
 {
     public static RequestHandlerDelegate<TRequest, TResponse> Build<TRequest, TResponse>(

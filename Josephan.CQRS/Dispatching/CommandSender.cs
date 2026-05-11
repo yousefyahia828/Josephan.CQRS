@@ -1,10 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 
 namespace Josephan.CQRS.Dispatching;
 
+[DebuggerStepThrough]
 internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommandSender
 {
     private static readonly ConcurrentDictionary<Type, Func<object, object, CancellationToken, Task>> _voidCache = new();

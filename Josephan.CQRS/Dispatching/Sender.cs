@@ -1,5 +1,8 @@
-﻿namespace Josephan.CQRS.Dispatching;
+﻿using System.Diagnostics;
 
+namespace Josephan.CQRS.Dispatching;
+
+[DebuggerStepThrough]
 internal sealed class Sender(
     QuerySender querySender,
     CommandSender commandSender) : ISender

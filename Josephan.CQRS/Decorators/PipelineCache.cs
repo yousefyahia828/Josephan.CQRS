@@ -1,6 +1,8 @@
 ﻿using Josephan.CQRS;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
+[DebuggerStepThrough]
 internal static class PipelineCache
 {
     private static readonly ConcurrentDictionary<Type, Delegate> _cache = new();

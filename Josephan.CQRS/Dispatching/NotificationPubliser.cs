@@ -1,10 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 
 namespace Josephan.CQRS.Dispatching;
 
+[DebuggerStepThrough]
 internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : INotificationPublisher
 {
     private static readonly ConcurrentDictionary<Type, (Type HandlerType, Func<object, object, CancellationToken, Task> Invoker)> _cache = new();

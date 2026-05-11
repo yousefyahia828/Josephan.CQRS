@@ -1,5 +1,8 @@
-﻿namespace Josephan.CQRS.Decorators;
+﻿using System.Diagnostics;
 
+namespace Josephan.CQRS.Decorators;
+
+[DebuggerStepThrough]
 internal sealed class CommandHandlerPipelineDecorator<TCommand>
     : ICommandHandler<TCommand>
     where TCommand : ICommand
