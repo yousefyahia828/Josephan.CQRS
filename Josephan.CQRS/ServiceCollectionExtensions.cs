@@ -118,7 +118,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
     public CqrsBuilder AddBehavior<TBehavior>()
         where TBehavior : class, IPipelineBehaviorMarker
     {
-        Services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(TBehavior));
+        Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TBehavior));
         return this;
     }
 
@@ -127,7 +127,9 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// </summary>
     public CqrsBuilder AddBehavior(Type behaviorType)
     {
-        Services.AddSingleton(typeof(IPipelineBehavior<,>), behaviorType);
+        EnsureTypeIsPipelineBehavior(behaviorType);
+
+        Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
         return this;
     }
 
@@ -138,7 +140,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
         where TRequest : IRequest<TResponse>
         where TBehavior : class, IPipelineBehavior<TRequest, TResponse>
     {
-        Services.AddSingleton<IPipelineBehavior<TRequest, TResponse>, TBehavior>();
+        Services.AddTransient<IPipelineBehavior<TRequest, TResponse>, TBehavior>();
         return this;
     }
 
@@ -157,7 +159,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
                 $"'{behaviorType.Name}' must implement ICommandPipelineBehavior<,>.");
         }
 
-        Services.AddSingleton(typeof(IPipelineBehavior<,>), behaviorType);
+        Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
         return this;
     }
 
@@ -176,7 +178,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
                 $"'{behaviorType.Name}' must implement IQueryPipelineBehavior<,>.");
         }
 
-        Services.AddSingleton(typeof(IPipelineBehavior<,>), behaviorType);
+        Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
         return this;
     }
 
@@ -207,6 +209,21 @@ public sealed class CqrsBuilder(IServiceCollection services)
         {
             throw new InvalidPipelineBehaviorException(
                 $"'{behaviorType.Name}' cannot implement both ICommandPipelineBehavior<,> and IQueryPipelineBehavior<,>.");
+        }
+    }
+
+    private static void EnsureTypeIsPipelineBehavior(Type behaviorType)
+    {
+        var interfaces = behaviorType.GetInterfaces();
+
+        var isBehavior = interfaces.Any(i =>
+            i.IsGenericType &&
+            i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
+
+        if (!isBehavior)
+        {
+            throw new InvalidPipelineBehaviorException(
+                $"'{behaviorType.Name}' must implement IPipelineBehavior<,>.");
         }
     }
 }

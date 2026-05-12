@@ -30,7 +30,7 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand>
         => _pipeline(command, ct);
 }
 
-
+[DebuggerStepThrough]
 internal sealed class CommandHandlerPipelineDecorator<TCommand, TResponse>
     : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
