@@ -1,6 +1,8 @@
 # Josephan.CQRS
 
-A lightweight, high-performance CQRS library for .NET with a clean pipeline behavior system.
+A lightweight, high-performance CQRS library for .NET with a flexible pipeline behavior system supporting open-generic and closed-generic behaviors.
+
+---
 
 ## Installation
 
@@ -8,9 +10,28 @@ A lightweight, high-performance CQRS library for .NET with a clean pipeline beha
 dotnet add package Josephan.CQRS
 ```
 
+---
+
+## Core Concept
+
+The pipeline is built on:
+
+```csharp
+IPipelineBehavior<TRequest, TResponse>
+```
+
+and supports:
+
+- Open-generic behaviors (apply to all requests)
+- Closed-generic behaviors (apply to specific request/response types)
+- Command-only behaviors
+- Query-only behaviors
+
+---
+
 ## Getting Started
 
-### Register Services
+### Register CQRS
 
 ```csharp
 services.AddCQRS(typeof(Program).Assembly, cfg =>
@@ -20,6 +41,8 @@ services.AddCQRS(typeof(Program).Assembly, cfg =>
 });
 ```
 
+---
+
 ## Commands
 
 ### Define a Command
@@ -28,16 +51,13 @@ services.AddCQRS(typeof(Program).Assembly, cfg =>
 public record CreateUserCommand(string Name, string Email) : ICommand;
 ```
 
-### Handle a Command
+### Command Handler
 
 ```csharp
 public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand>
 {
     public Task Handle(CreateUserCommand command, CancellationToken ct = default)
-    {
-        // handle logic
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }
 ```
 
@@ -49,21 +69,11 @@ public record CreateUserCommand(string Name) : ICommand<Guid>;
 public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand, Guid>
 {
     public Task<Guid> Handle(CreateUserCommand command, CancellationToken ct = default)
-    {
-        return Task.FromResult(Guid.NewGuid());
-    }
+        => Task.FromResult(Guid.NewGuid());
 }
 ```
 
-### Send a Command
-
-```csharp
-public class UserService(ISender sender)
-{
-    public Task CreateUser(string name, string email)
-        => sender.Send(new CreateUserCommand(name, email));
-}
-```
+---
 
 ## Queries
 
@@ -73,62 +83,75 @@ public class UserService(ISender sender)
 public record GetUserQuery(Guid Id) : IQuery<UserDto>;
 ```
 
-### Handle a Query
+### Query Handler
 
 ```csharp
 public class GetUserQueryHandler : IQueryHandler<GetUserQuery, UserDto>
 {
     public Task<UserDto> Handle(GetUserQuery query, CancellationToken ct = default)
-    {
-        // handle logic
-        return Task.FromResult(new UserDto(query.Id, "Yousef"));
-    }
+        => Task.FromResult(new UserDto(query.Id, "Yousef"));
 }
 ```
 
-### Send a Query
+---
+
+## Senders
+
+### Using ISender (Unified API)
 
 ```csharp
-var user = await sender.Send(new GetUserQuery(id));
-```
-
-## Notifications
-
-### Define a Notification
-
-```csharp
-public record UserCreatedEvent(Guid UserId) : INotification;
-```
-
-### Handle a Notification
-
-```csharp
-public class SendWelcomeEmailHandler : INotificationHandler<UserCreatedEvent>
+app.MapPost("/users", async (ISender sender) =>
 {
-    public Task Handle(UserCreatedEvent notification, CancellationToken ct = default)
-    {
-        // send email
-        return Task.CompletedTask;
-    }
-}
+    var result = await sender.Send(new CreateUserCommand("Ali", "ali@mail.com"));
+    return Results.Ok(result);
+});
 ```
-
-### Publish a Notification
 
 ```csharp
-public class UserService(ISender sender, INotificationPublisher publisher)
+app.MapGet("/users/{id}", async (ISender sender, Guid id) =>
 {
-    public async Task CreateUser(string name, string email)
-    {
-        await sender.Send(new CreateUserCommand(name, email));
-        await publisher.PublishAsync(new UserCreatedEvent(Guid.NewGuid()));
-    }
+    var result = await sender.Send(new GetUserQuery(id));
+    return Results.Ok(result);
+});
+```
+
+---
+
+### Command Sender (Command-only API)
+
+```csharp
+public class UserService(ICommandSender sender)
+{
+    public Task<Guid> CreateUser(string name, string email)
+        => sender.Send(new CreateUserCommand(name, email));
 }
 ```
+
+---
+
+### Query Sender (Query-only API)
+
+```csharp
+public class UserQueryService(IQuerySender sender)
+{
+    public Task<UserDto> GetUser(Guid id)
+        => sender.Send(new GetUserQuery(id));
+}
+```
+
+---
+
+### When to use what?
+
+- `ISender` → unified CQRS entry point (recommended for most apps)
+- `ICommandSender` → command-only services / write side isolation
+- `IQuerySender` → query-only services / read side optimization
+
+---
 
 ## Pipeline Behaviors
 
-### Define a Behavior
+### Open-Generic Behavior
 
 ```csharp
 public class LoggingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
@@ -147,26 +170,43 @@ public class LoggingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
 }
 ```
 
-### Register Behaviors
+---
+
+### Closed-Generic Behavior
 
 ```csharp
-// Open-generic — applies to all requests
-services.AddCQRS(typeof(Program).Assembly, cfg =>
+public class CachingBehavior : IPipelineBehavior<GetUserQuery, UserDto>
 {
-    cfg.AddBehavior(typeof(ValidationBehavior<,>));
-    cfg.AddBehavior(typeof(LoggingBehavior<,>));
-});
-
-// Closed-generic — applies to a specific request/response pair
-services.AddCQRS(typeof(Program).Assembly, cfg =>
-{
-    cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
-});
+    public async Task<UserDto> Handle(
+        GetUserQuery request,
+        RequestHandlerDelegate<GetUserQuery, UserDto> next,
+        CancellationToken ct)
+    {
+        return await next(request, ct);
+    }
+}
 ```
 
-### Command-Only Behaviors
+---
 
-Use `ICommandPipelineBehavior<,>` to apply a behavior exclusively to commands:
+## Register Behaviors
+
+### Open-generic (global behaviors)
+
+```csharp
+cfg.AddBehavior(typeof(LoggingBehavior<,>));
+cfg.AddBehavior(typeof(ValidationBehavior<,>));
+```
+
+### Closed-generic (specific behavior)
+
+```csharp
+cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
+```
+
+---
+
+## Command-Only Behaviors
 
 ```csharp
 public class AuditBehavior<TReq, TRes> : ICommandPipelineBehavior<TReq, TRes>
@@ -176,49 +216,57 @@ public class AuditBehavior<TReq, TRes> : ICommandPipelineBehavior<TReq, TRes>
         TReq command,
         RequestHandlerDelegate<TReq, TRes> next,
         CancellationToken ct)
-    {
-        // audit logic
-        return await next(command, ct);
-    }
+        => await next(command, ct);
 }
 ```
 
 ```csharp
-services.AddCQRS(typeof(Program).Assembly, cfg =>
-{
-    cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
-});
+cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
 ```
 
-> A behavior cannot implement both `ICommandPipelineBehavior<,>` and `IQueryPipelineBehavior<,>` at the same time.
+---
 
-### Query-Only Behaviors
-
-Use `IQueryPipelineBehavior<,>` to apply a behavior exclusively to queries:
+## Query-Only Behaviors
 
 ```csharp
-public class CachingBehavior<TReq, TRes> : IQueryPipelineBehavior<TReq, TRes>
+public class QueryCachingBehavior<TReq, TRes> : IQueryPipelineBehavior<TReq, TRes>
     where TReq : IQuery<TRes>
 {
     public async Task<TRes> Handle(
         TReq query,
         RequestHandlerDelegate<TReq, TRes> next,
         CancellationToken ct)
-    {
-        // caching logic
-        return await next(query, ct);
-    }
+        => await next(query, ct);
 }
 ```
 
 ```csharp
-services.AddCQRS(typeof(Program).Assembly, cfg =>
-{
-    cfg.AddQueryBehavior(typeof(CachingBehavior<,>));
-});
+cfg.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
 ```
 
-> Registering a behavior with the wrong method will throw an `InvalidPipelineBehaviorException` at startup.
+---
+
+## Benchmark
+
+| Method       | Mean      | Error     | StdDev    | Gen0   | Allocated |
+|--------------|----------:|----------:|----------:|-------:|----------:|
+| RunJooCQRS   | 1.096 µs  | 0.0159 µs | 0.0149 µs | 0.0973 | 463 B     |
+| RunMediatR   | 1.242 µs  | 0.0239 µs | 0.0626 µs | 0.1717 | 816 B     |
+
+### Notes
+
+- `Josephan.CQRS` shows lower mean execution time in this scenario.
+- It also allocates significantly less memory per operation.
+- The improvement comes mainly from:
+  - reduced pipeline overhead
+  - cached delegate execution strategy
+  - simplified behavior resolution path
+
+### Summary
+
+`Josephan.CQRS` demonstrates a more lightweight pipeline execution model compared to MediatR-style pipelines, with better allocation characteristics and improved throughput in this benchmark scenario.
+
+---
 
 ## License
 
