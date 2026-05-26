@@ -10,7 +10,7 @@ public interface IQuerySender
     /// </summary>
     /// <typeparam name="TResponse">The type of the result.</typeparam>
     /// <param name="query">The query to dispatch.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation with the result.</returns>
-    Task<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken ct = default);
+    Task<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default);
 }

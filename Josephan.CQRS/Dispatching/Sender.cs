@@ -4,15 +4,15 @@ namespace Josephan.CQRS.Dispatching;
 
 [DebuggerStepThrough]
 internal sealed class Sender(
-    QuerySender querySender,
-    CommandSender commandSender) : ISender
+    IQuerySender querySender,
+    ICommandSender commandSender) : ISender
 {
-    public Task Send(ICommand command, CancellationToken ct = default)
-        => commandSender.Send(command, ct);
+    public Task Send(ICommand command, CancellationToken cancellationToken = default)
+        => commandSender.Send(command, cancellationToken);
 
-    public Task<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct = default)
-        => commandSender.Send(command, ct);
+    public Task<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default)
+        => commandSender.Send(command, cancellationToken);
 
-    public Task<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken ct = default)
-        => querySender.Send(query, ct);
+    public Task<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
+        => querySender.Send(query, cancellationToken);
 }

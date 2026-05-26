@@ -9,22 +9,36 @@ namespace Josephan.CQRS.Dispatching;
 [DebuggerStepThrough]
 internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : INotificationPublisher
 {
-    private static readonly ConcurrentDictionary<Type, (Type HandlerType, Func<object, object, CancellationToken, Task> Invoker)> _cache = new();
+    private static readonly ConcurrentDictionary<
+        Type,
+        Func<object, object, CancellationToken, Task>> _cache = new();
 
     public async Task PublishAsync(INotification notification, CancellationToken ct = default)
     {
-        var (handlerType, invoker) = _cache.GetOrAdd(notification.GetType(), BuildEntry);
+        var notificationType = notification.GetType();
+
+        var invoker = _cache.GetOrAdd(notificationType, BuildInvoker);
+
+        var handlerType = typeof(INotificationHandler<>)
+            .MakeGenericType(notificationType);
 
         var handlers = serviceProvider.GetServices(handlerType);
 
         foreach (var handler in handlers)
+        {
             await invoker(handler!, notification, ct);
+        }
     }
 
-    private static (Type, Func<object, object, CancellationToken, Task>) BuildEntry(Type notificationType)
+    private static Func<object, object, CancellationToken, Task>
+        BuildInvoker(Type notificationType)
     {
-        var handlerType = typeof(INotificationHandler<>).MakeGenericType(notificationType);
-        var handleMethod = handlerType.GetMethod("Handle", BindingFlags.Public | BindingFlags.Instance)!;
+        var handlerType = typeof(INotificationHandler<>)
+            .MakeGenericType(notificationType);
+
+        var handleMethod = handlerType.GetMethod(
+            "Handle",
+            BindingFlags.Public | BindingFlags.Instance)!;
 
         var handlerParam = Expression.Parameter(typeof(object), "handler");
         var notificationParam = Expression.Parameter(typeof(object), "notification");
@@ -36,9 +50,11 @@ internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : I
             Expression.Convert(notificationParam, notificationType),
             ctParam);
 
-        var invoker = Expression.Lambda<Func<object, object, CancellationToken, Task>>(
-            call, handlerParam, notificationParam, ctParam).Compile();
-
-        return (handlerType, invoker);
+        return Expression.Lambda<Func<object, object, CancellationToken, Task>>(
+                call,
+                handlerParam,
+                notificationParam,
+                ctParam)
+            .Compile();
     }
 }

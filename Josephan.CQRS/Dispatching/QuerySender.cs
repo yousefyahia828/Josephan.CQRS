@@ -9,42 +9,74 @@ namespace Josephan.CQRS.Dispatching;
 [DebuggerStepThrough]
 internal sealed class QuerySender(IServiceProvider serviceProvider) : IQuerySender
 {
-    private static readonly ConcurrentDictionary<Type, Func<object, object, CancellationToken, Task<object>>> _cache = new();
+    private static readonly ConcurrentDictionary<
+        Type,
+        Func<IServiceProvider, object, CancellationToken, Task<object>>> _cache = new();
+
+    private static readonly MethodInfo _getRequiredServiceMethod =
+        typeof(ServiceProviderServiceExtensions)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .First(m =>
+                m.Name == nameof(ServiceProviderServiceExtensions.GetRequiredService) &&
+                m.IsGenericMethod &&
+                m.GetParameters().Length == 1);
 
     private static readonly MethodInfo _convertTaskDefinition =
-        typeof(QuerySender).GetMethod(nameof(ConvertTask), BindingFlags.NonPublic | BindingFlags.Static)!;
+        typeof(QuerySender).GetMethod(
+            nameof(ConvertTask),
+            BindingFlags.NonPublic | BindingFlags.Static)!;
 
-    public async Task<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken ct = default)
+    public async Task<TResponse> Send<TResponse>(
+        IQuery<TResponse> query,
+        CancellationToken ct = default)
     {
         var queryType = query.GetType();
-        var invoker = _cache.GetOrAdd(queryType, BuildInvoker<TResponse>);
-        var handler = serviceProvider.GetRequiredService(
-            typeof(IQueryHandler<,>).MakeGenericType(queryType, typeof(TResponse)));
-        return (TResponse)await invoker(handler, query, ct);
+
+        var invoker = _cache.GetOrAdd(
+            queryType,
+            _ => BuildInvoker<TResponse>(queryType));
+
+        return (TResponse)await invoker(serviceProvider, query, ct);
     }
 
-    private static Func<object, object, CancellationToken, Task<object>> BuildInvoker<TResponse>(Type queryType)
+    private static Func<IServiceProvider, object, CancellationToken, Task<object>>
+        BuildInvoker<TResponse>(Type queryType)
     {
-        var handlerType = typeof(IQueryHandler<,>).MakeGenericType(queryType, typeof(TResponse));
-        var handleMethod = handlerType.GetMethod("Handle", BindingFlags.Public | BindingFlags.Instance)!;
-        var convertTask = _convertTaskDefinition.MakeGenericMethod(typeof(TResponse));
+        var handlerType = typeof(IQueryHandler<,>)
+            .MakeGenericType(queryType, typeof(TResponse));
 
-        var handlerParam = Expression.Parameter(typeof(object), "handler");
+        var handleMethod = handlerType.GetMethod(
+            "Handle",
+            BindingFlags.Public | BindingFlags.Instance)!;
+
+        var getServiceMethod = _getRequiredServiceMethod
+            .MakeGenericMethod(handlerType);
+
+        var convertTaskMethod = _convertTaskDefinition
+            .MakeGenericMethod(typeof(TResponse));
+
+        var spParam = Expression.Parameter(typeof(IServiceProvider), "sp");
         var queryParam = Expression.Parameter(typeof(object), "query");
         var ctParam = Expression.Parameter(typeof(CancellationToken), "ct");
 
-        var call = Expression.Call(
-            Expression.Convert(handlerParam, handlerType),
-            handleMethod,
-            Expression.Convert(queryParam, queryType),
-            ctParam);
+        var handlerResolve = Expression.Call(getServiceMethod, spParam);
 
-        var converted = Expression.Call(convertTask, call);
+        var handlerCast = Expression.Convert(handlerResolve, handlerType);
+        var queryCast = Expression.Convert(queryParam, queryType);
 
-        return Expression.Lambda<Func<object, object, CancellationToken, Task<object>>>(
-            converted, handlerParam, queryParam, ctParam).Compile();
+        var call = Expression.Call(handlerCast, handleMethod, queryCast, ctParam);
+
+        var converted = Expression.Call(convertTaskMethod, call);
+
+        return Expression.Lambda<
+            Func<IServiceProvider, object, CancellationToken, Task<object>>>(
+                converted,
+                spParam,
+                queryParam,
+                ctParam)
+            .Compile();
     }
 
     private static async Task<object> ConvertTask<TResponse>(Task<TResponse> task)
-        => (await task)!;
+        => (object)(await task)!;
 }

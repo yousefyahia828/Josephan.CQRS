@@ -11,7 +11,7 @@ public interface INotificationHandler<TNotification>
     /// Handles the specified notification.
     /// </summary>
     /// <param name="notification">The notification to handle.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    Task Handle(TNotification notification, CancellationToken ct = default);
+    Task Handle(TNotification notification, CancellationToken cancellationToken = default);
 }

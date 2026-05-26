@@ -9,16 +9,16 @@ public interface ICommandSender
     /// Dispatches a command that produces no result.
     /// </summary>
     /// <param name="command">The command to dispatch.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    Task Send(ICommand command, CancellationToken ct = default);
+    Task Send(ICommand command, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Dispatches a command and returns a result.
     /// </summary>
     /// <typeparam name="TResponse">The type of the result.</typeparam>
     /// <param name="command">The command to dispatch.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation with the result.</returns>
-    Task<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct = default);
+    Task<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default);
 }

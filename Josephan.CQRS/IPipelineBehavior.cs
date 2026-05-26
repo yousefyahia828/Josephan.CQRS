@@ -6,11 +6,11 @@
 /// <typeparam name="TRequest">The type of the request.</typeparam>
 /// <typeparam name="TResponse">The type of the response.</typeparam>
 /// <param name="request">The request instance.</param>
-/// <param name="ct">A token to cancel the operation.</param>
+/// <param name="cancellationToken">A token to cancel the operation.</param>
 /// <returns>A task representing the asynchronous operation with the response.</returns>
 public delegate Task<TResponse> RequestHandlerDelegate<TRequest, TResponse>(
     TRequest request,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
     where TRequest : IRequest<TResponse>;
 
 /// <summary>
@@ -26,12 +26,12 @@ public interface IPipelineBehavior<TRequest, TResponse> : IPipelineBehaviorMarke
     /// </summary>
     /// <param name="request">The request instance.</param>
     /// <param name="next">The delegate representing the next handler in the pipeline.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation with the response.</returns>
     Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TRequest, TResponse> next,
-        CancellationToken ct);
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
