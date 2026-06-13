@@ -12,7 +12,7 @@ public interface IQueryHandler<TQuery, TResponse>
     /// Handles the specified query and returns a result.
     /// </summary>
     /// <param name="query">The query to handle.</param>
-    /// <param name="ct">A token to cancel the operation.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation with the result.</returns>
-    Task<TResponse> Handle(TQuery query, CancellationToken cancellationToken = default);
+    Task<TResponse> Handle(TQuery query, CancellationToken cancellationToken);
 }

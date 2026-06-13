@@ -13,7 +13,7 @@ public interface ICommandHandler<TCommand>
     /// <param name="command">The command to handle.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    Task Handle(TCommand command, CancellationToken cancellationToken = default);
+    Task Handle(TCommand command, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -30,5 +30,5 @@ public interface ICommandHandler<TCommand, TResponse>
     /// <param name="command">The command to handle.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation with the result.</returns>
-    Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken = default);
+    Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken);
 }

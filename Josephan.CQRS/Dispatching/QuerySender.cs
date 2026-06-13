@@ -26,9 +26,14 @@ internal sealed class QuerySender(IServiceProvider serviceProvider) : IQuerySend
             nameof(ConvertTask),
             BindingFlags.NonPublic | BindingFlags.Static)!;
 
+    public Task<TResponse> Send<TResponse>(IQuery<TResponse> query)
+    {
+        return Send(query, default);
+    }
+
     public async Task<TResponse> Send<TResponse>(
         IQuery<TResponse> query,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         var queryType = query.GetType();
 

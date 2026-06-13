@@ -13,7 +13,12 @@ internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : I
         Type,
         Func<object, object, CancellationToken, Task>> _cache = new();
 
-    public async Task PublishAsync(INotification notification, CancellationToken ct = default)
+    public Task PublishAsync(INotification notification)
+    {
+        return PublishAsync(notification, default);
+    }
+
+    public async Task PublishAsync(INotification notification, CancellationToken ct)
     {
         var notificationType = notification.GetType();
 

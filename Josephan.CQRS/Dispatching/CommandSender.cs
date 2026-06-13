@@ -29,7 +29,12 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
         typeof(CommandSender)
             .GetMethod(nameof(ConvertTask), BindingFlags.NonPublic | BindingFlags.Static)!;
 
-    public Task Send(ICommand command, CancellationToken ct = default)
+    public Task Send(ICommand command)
+    {
+        return Send(command, default);
+    }
+
+    public Task Send(ICommand command, CancellationToken ct)
     {
         var commandType = command.GetType();
 
@@ -38,9 +43,14 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
         return invoker(serviceProvider, command, ct);
     }
 
+    public Task<TResponse> Send<TResponse>(ICommand<TResponse> command)
+    {
+        return Send(command, default);
+    }
+
     public async Task<TResponse> Send<TResponse>(
         ICommand<TResponse> command,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         var commandType = command.GetType();
 
