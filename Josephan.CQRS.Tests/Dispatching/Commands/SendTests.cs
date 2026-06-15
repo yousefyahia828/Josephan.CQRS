@@ -15,9 +15,9 @@ public sealed class PingCommandHandler : ICommandHandler<PingCommand>
 {
     public static int CallCount { get; private set; }
 
-
-
     public static void Reset() => CallCount = 0;
+
+    public PingCommandHandler() => Reset();
 
     public Task Handle(PingCommand command, CancellationToken cancellationToken)
     {
@@ -111,7 +111,7 @@ public sealed class SendCommandTests
     }
 
     [Fact]
-    public async Task Send_Should_Return_Handle_Returned_Value()
+    public async Task Send_Should_Return_Handler_Response()
     {
         // Arrange
         var services = new ServiceCollection();
