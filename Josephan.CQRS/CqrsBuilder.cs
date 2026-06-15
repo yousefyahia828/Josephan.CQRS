@@ -12,6 +12,7 @@ namespace Josephan.CQRS;
 /// such as validation, logging, caching, or transactional behaviors.
 /// </remarks>
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 public sealed class CqrsBuilder(IServiceCollection services)
 {
     /// <summary>

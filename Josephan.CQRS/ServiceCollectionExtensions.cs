@@ -13,6 +13,7 @@ namespace Josephan.CQRS;
 /// along with optional configuration of custom behaviors and decorators.
 /// </remarks>
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 public static class ServiceCollectionExtensions
 {
     /// <summary>
@@ -87,7 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IQuerySender, QuerySender>();
 
         services.AddScoped<ISender, Sender>();
-        services.AddScoped<INotificationPublisher, NotificationPubliser>();
+        services.AddScoped<INotificationPublisher, NotificationPublisher>();
 
         return services;
     }
