@@ -3,6 +3,7 @@
 namespace Josephan.CQRS.Dispatching;
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal sealed class Sender(
     IQuerySender querySender,
     ICommandSender commandSender) : ISender

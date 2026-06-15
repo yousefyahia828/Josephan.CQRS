@@ -7,7 +7,8 @@ using System.Reflection;
 namespace Josephan.CQRS.Dispatching;
 
 [DebuggerStepThrough]
-internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : INotificationPublisher
+[DebuggerNonUserCode]
+internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : INotificationPublisher
 {
     private static readonly ConcurrentDictionary<
         Type,
@@ -29,10 +30,14 @@ internal sealed class NotificationPubliser(IServiceProvider serviceProvider) : I
 
         var handlers = serviceProvider.GetServices(handlerType);
 
+        List<Task> tasks = [];
+
         foreach (var handler in handlers)
         {
-            await invoker(handler!, notification, ct);
+            tasks.Add(invoker(handler!, notification, ct));
         }
+
+        await Task.WhenAll(tasks);
     }
 
     private static Func<object, object, CancellationToken, Task>

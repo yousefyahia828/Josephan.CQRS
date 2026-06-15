@@ -3,6 +3,7 @@
 namespace Josephan.CQRS.Decorators;
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal static class PipelineBuilder
 {
     public static RequestHandlerDelegate<TRequest, TResponse> Build<TRequest, TResponse>(

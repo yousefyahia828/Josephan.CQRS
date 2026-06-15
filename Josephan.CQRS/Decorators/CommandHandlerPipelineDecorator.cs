@@ -3,6 +3,7 @@
 namespace Josephan.CQRS.Decorators;
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal sealed class CommandHandlerPipelineDecorator<TCommand>
     : ICommandHandler<TCommand>
     where TCommand : ICommand
@@ -26,7 +27,7 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand>
             });
     }
 
-    public Task Handle(TCommand command, CancellationToken ct = default)
+    public Task Handle(TCommand command, CancellationToken ct)
         => _pipeline(command, ct);
 }
 
@@ -52,6 +53,6 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand, TResponse>
 
     public Task<TResponse> Handle(
         TCommand command,
-        CancellationToken ct = default)
+        CancellationToken ct)
         => _pipeline(command, ct);
 }

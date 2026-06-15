@@ -7,6 +7,7 @@ using System.Reflection;
 namespace Josephan.CQRS.Dispatching;
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommandSender
 {
     private static readonly ConcurrentDictionary<

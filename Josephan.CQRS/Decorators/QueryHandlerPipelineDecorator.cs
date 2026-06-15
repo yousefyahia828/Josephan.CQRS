@@ -3,6 +3,7 @@
 namespace Josephan.CQRS.Decorators;
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal sealed class QueryHandlerPipelineDecorator<TQuery, TResponse>
     : IQueryHandler<TQuery, TResponse>
     where TQuery : IQuery<TResponse>
