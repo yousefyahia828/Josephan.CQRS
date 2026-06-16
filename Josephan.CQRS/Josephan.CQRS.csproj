@@ -7,14 +7,14 @@
 	<NoWarn>IDE0130</NoWarn>
 
 	<PackageId>Josephan.CQRS</PackageId>
-	<Version>2.0.4</Version>
+	<Version>2.0.5</Version>
 	<Authors>Yousef Yahia</Authors>
 
 	<Description>
 		A lightweight, high-performance CQRS library for .NET
 	</Description>
 
-	<PackageTags>cqrs;mediator;dotnet;pipeline;josephan;result;error;erroror;</PackageTags>
+	<PackageTags>cqs;cqrs;mediator;dotnet;pipeline;josephan;result;error;commands;queries</PackageTags>
 	<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
 
