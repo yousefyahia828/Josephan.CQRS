@@ -72,7 +72,7 @@ public sealed class ShortCircuitBehavior
         RequestHandlerDelegate<DummyCommand, Unit> next,
         CancellationToken cancellationToken)
     {
-        // don't call next
+        ExecutionOrder.Events.Add($"Closed Generic Behavior");
         return Task.FromResult(Unit.Value);
     }
 }

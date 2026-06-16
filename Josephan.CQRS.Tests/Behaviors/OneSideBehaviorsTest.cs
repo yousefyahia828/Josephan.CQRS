@@ -91,5 +91,7 @@ public class OneSideBehaviorsTest
                 "Query Handler"
             ],
             OneSideExecutionOrder.Events);
+
+        OneSideExecutionOrder.Reset();
     }
 }
