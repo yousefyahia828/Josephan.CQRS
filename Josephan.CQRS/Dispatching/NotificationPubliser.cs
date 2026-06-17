@@ -51,6 +51,7 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
         if (handlers is ICollection<object> c && c.Count == 1)
         {
             await invoker(c, notification, ct);
+            return;
         }
 
         if (publishingStrategy == NotificationPublishingStrategy.Sequential)
