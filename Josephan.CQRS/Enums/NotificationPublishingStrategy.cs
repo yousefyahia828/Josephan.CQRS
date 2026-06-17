@@ -1,4 +1,4 @@
-﻿namespace Josephan.CQRS.Enums;
+﻿namespace Josephan.CQRS;
 
 /// <summary>
 /// Specifies the strategy used to publish notifications to registered handlers.

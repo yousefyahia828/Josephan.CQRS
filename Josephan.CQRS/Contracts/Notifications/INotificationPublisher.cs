@@ -1,7 +1,4 @@
-﻿using Josephan.CQRS.Dispatching;
-using Josephan.CQRS.Enums;
-
-namespace Josephan.CQRS;
+﻿namespace Josephan.CQRS;
 
 /// <summary>
 /// Defines a publisher for dispatching notifications to all registered handlers.

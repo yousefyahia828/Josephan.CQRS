@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using Josephan.CQRS.Dispatching;
-using Josephan.CQRS.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 

@@ -1,5 +1,4 @@
-﻿using Josephan.CQRS.Enums;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Linq.Expressions;
