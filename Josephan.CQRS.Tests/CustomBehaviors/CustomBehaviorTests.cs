@@ -59,11 +59,12 @@ public class CustomBehaviorTests
         // Act
         await sender.Send(new Query());
 
+        OneSideExecutionOrder.Events.Clear();
+
         // Assert
         CustomQueryBehavior<Query, string>.CallCount
             .Should()
             .Be(1);
 
-        OneSideExecutionOrder.Reset();
     }
 }
