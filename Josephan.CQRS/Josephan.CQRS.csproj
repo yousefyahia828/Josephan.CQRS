@@ -11,10 +11,10 @@
 	<Authors>Yousef Yahia</Authors>
 
 	<Description>
-		A lightweight, high-performance CQRS library for .NET
+		A lightweight, high-performance CQRS library for .NET — built for speed, low allocation, and a flexible pipeline behavior system that supports open-generic and closed-generic behaviors.
 	</Description>
 
-	<PackageTags>cqs;cqrs;mediator;dotnet;pipeline;josephan;result;error;commands;queries</PackageTags>
+	<PackageTags>cqs;cqrs;mediator;dotnet;pipeline;josephan;result;error;commands;queries;notifications</PackageTags>
 	<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
 
