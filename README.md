@@ -1,6 +1,20 @@
 # Josephan.CQRS
 
-A lightweight, high-performance CQRS library for .NET with a flexible pipeline behavior system supporting open-generic and closed-generic behaviors.
+> A lightweight, high-performance CQRS library for .NET — built for speed, low allocation, and a flexible pipeline behavior system that supports open-generic and closed-generic behaviors.
+
+---
+
+## Why Josephan.CQRS?
+
+| Metric | MediatR | Josephan.CQRS |
+|---|---:|---:|
+| Execution time (Command) | 191.2 µs | **111.1 µs** |
+| Execution time (Query) | 185.3 µs | **106.8 µs** |
+| Allocation (Command) | 605 B | **222 B** |
+| Allocation (Query) | 745 B | **218 B** |
+| Failure rate under load | 8.51% | **1.88%** |
+
+~42% faster. ~67% less memory. 4.5x more reliable under load. [See full benchmarks →](#benchmarks)
 
 ---
 
@@ -22,10 +36,10 @@ IPipelineBehavior<TRequest, TResponse>
 
 and supports:
 
-- Open-generic behaviors (apply to all requests)
-- Closed-generic behaviors (apply to specific request/response types)
-- Command-only behaviors
-- Query-only behaviors
+- **Open-generic behaviors** — apply to all requests globally
+- **Closed-generic behaviors** — apply to a specific request/response type
+- **Command-only behaviors** — scoped to the write side
+- **Query-only behaviors** — scoped to the read side
 
 ---
 
@@ -97,7 +111,9 @@ public class GetUserQueryHandler : IQueryHandler<GetUserQuery, UserDto>
 
 ## Senders
 
-### Using ISender (Unified API)
+### `ISender` — Unified API (recommended)
+
+The single entry point for both commands and queries. Best for most applications.
 
 ```csharp
 app.MapPost("/users", async (ISender sender) =>
@@ -105,9 +121,7 @@ app.MapPost("/users", async (ISender sender) =>
     var result = await sender.Send(new CreateUserCommand("Ali", "ali@mail.com"));
     return Results.Ok(result);
 });
-```
 
-```csharp
 app.MapGet("/users/{id}", async (ISender sender, Guid id) =>
 {
     var result = await sender.Send(new GetUserQuery(id));
@@ -115,9 +129,9 @@ app.MapGet("/users/{id}", async (ISender sender, Guid id) =>
 });
 ```
 
----
+### `ICommandSender` — Write Side Isolation
 
-### Command Sender (Command-only API)
+Restrict a service to commands only, enforcing CQRS separation at the dependency level.
 
 ```csharp
 public class UserService(ICommandSender sender)
@@ -127,9 +141,9 @@ public class UserService(ICommandSender sender)
 }
 ```
 
----
+### `IQuerySender` — Read Side Optimization
 
-### Query Sender (Query-only API)
+Restrict a service to queries only, useful for read-optimized layers.
 
 ```csharp
 public class UserQueryService(IQuerySender sender)
@@ -139,19 +153,21 @@ public class UserQueryService(IQuerySender sender)
 }
 ```
 
----
-
 ### When to use what?
 
-- `ISender` → unified CQRS entry point (recommended for most apps)
-- `ICommandSender` → command-only services / write side isolation
-- `IQuerySender` → query-only services / read side optimization
+| Sender | Use case |
+|---|---|
+| `ISender` | Unified CQRS entry point — recommended for most apps |
+| `ICommandSender` | Command-only services / write side isolation |
+| `IQuerySender` | Query-only services / read side optimization |
 
 ---
 
 ## Pipeline Behaviors
 
 ### Open-Generic Behavior
+
+Runs for every request through the pipeline.
 
 ```csharp
 public class LoggingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
@@ -170,9 +186,9 @@ public class LoggingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
 }
 ```
 
----
-
 ### Closed-Generic Behavior
+
+Runs only for a specific request/response pair — ideal for caching, auditing, or type-specific logic.
 
 ```csharp
 public class CachingBehavior : IPipelineBehavior<GetUserQuery, UserDto>
@@ -189,24 +205,61 @@ public class CachingBehavior : IPipelineBehavior<GetUserQuery, UserDto>
 
 ---
 
-## Register Behaviors
+## Registering Behaviors
 
-### Open-generic (global behaviors)
-
-```csharp
-cfg.AddBehavior(typeof(LoggingBehavior<,>));
-cfg.AddBehavior(typeof(ValidationBehavior<,>));
-```
-
-### Closed-generic (specific behavior)
+### Via `AddCQRS` (recommended)
 
 ```csharp
-cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
+services.AddCQRS(typeof(Program).Assembly, cfg =>
+{
+    // Open-generic — applies to all requests
+    cfg.AddBehavior(typeof(LoggingBehavior<,>));
+    cfg.AddBehavior(typeof(ValidationBehavior<,>));
+
+    // Closed-generic — applies to one specific request
+    cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
+
+    // Command-only
+    cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
+
+    // Query-only
+    cfg.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
+});
 ```
+
+### Via External DI Registration
+
+You can also register behaviors directly through the DI container — useful when integrating with third-party modules, feature flags, or when you want full control outside of `AddCQRS`.
+
+```csharp
+// Open-generic behavior — applies to all requests
+services.AddTransient(
+    typeof(IPipelineBehavior<,>),
+    typeof(LoggingBehavior<,>));
+
+// Closed-generic behavior — applies to a specific request/response type
+services.AddTransient(
+    typeof(IPipelineBehavior<GetUserQuery, UserDto>),
+    typeof(CachingBehavior));
+
+// Command-only behavior
+services.AddTransient(
+    typeof(ICommandPipelineBehavior<,>),
+    typeof(AuditBehavior<,>));
+
+// Query-only behavior
+services.AddTransient(
+    typeof(IQueryPipelineBehavior<,>),
+    typeof(QueryCachingBehavior<,>));
+```
+
+> **Note:** External registrations are resolved in the order they are registered. Make sure cross-cutting behaviors like logging are registered before more specific ones like validation.
 
 ---
 
 ## Command-Only Behaviors
+
+Scoped to commands, never runs on queries.
 
 ```csharp
 public class AuditBehavior<TReq, TRes> : ICommandPipelineBehavior<TReq, TRes>
@@ -228,9 +281,13 @@ cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
 
 ## Query-Only Behaviors
 
+Two approaches — via the dedicated interface or via a generic constraint:
+
+### Using `IQueryPipelineBehavior`
+
 ```csharp
 public class QueryCachingBehavior<TReq, TRes> : IQueryPipelineBehavior<TReq, TRes>
-    where TReq : IQuery<TRes>
+    where TReq : IRequest<TRes>
 {
     public async Task<TRes> Handle(
         TReq query,
@@ -244,27 +301,115 @@ public class QueryCachingBehavior<TReq, TRes> : IQueryPipelineBehavior<TReq, TRe
 cfg.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
 ```
 
+### Using `IQuery<TRes>` constraint on `IPipelineBehavior`
+
+Alternatively, constrain directly on `IQuery<TRes>` — the pipeline will only invoke this behavior for queries.
+
+```csharp
+public class QueryCachingBehavior<TReq, TRes> : IPipelineBehavior<TReq, TRes>
+    where TReq : IQuery<TRes>
+{
+    public async Task<TRes> Handle(
+        TReq query,
+        RequestHandlerDelegate<TReq, TRes> next,
+        CancellationToken ct)
+        => await next(query, ct);
+}
+```
+
 ---
 
-## Benchmark
+## Notifications
 
-| Method       | Mean      | Error     | StdDev    | Gen0   | Allocated |
-|--------------|----------:|----------:|----------:|-------:|----------:|
-| RunJooCQRS   | 1.096 µs  | 0.0159 µs | 0.0149 µs | 0.0973 | 463 B     |
-| RunMediatR   | 1.242 µs  | 0.0239 µs | 0.0626 µs | 0.1717 | 816 B     |
+Notifications let you broadcast an event to multiple handlers — useful for domain events, audit trails, side effects, and decoupled cross-cutting concerns.
 
-### Notes
+### Define a Notification
 
-- `Josephan.CQRS` shows lower mean execution time in this scenario.
-- It also allocates significantly less memory per operation.
-- The improvement comes mainly from:
-  - reduced pipeline overhead
-  - cached delegate execution strategy
-  - simplified behavior resolution path
+```csharp
+public record UserCreatedNotification(Guid UserId, string Email) : INotification;
+```
 
-### Summary
+### Notification Handlers
 
-`Josephan.CQRS` demonstrates a more lightweight pipeline execution model compared to MediatR-style pipelines, with better allocation characteristics and improved throughput in this benchmark scenario.
+Multiple handlers can subscribe to the same notification — all of them will be invoked.
+
+```csharp
+public class SendWelcomeEmailHandler : INotificationHandler<UserCreatedNotification>
+{
+    public Task Handle(UserCreatedNotification notification, CancellationToken ct = default)
+    {
+        Console.WriteLine($"Sending welcome email to {notification.Email}");
+        return Task.CompletedTask;
+    }
+}
+
+public class AuditUserCreationHandler : INotificationHandler<UserCreatedNotification>
+{
+    public Task Handle(UserCreatedNotification notification, CancellationToken ct = default)
+    {
+        Console.WriteLine($"Auditing user creation: {notification.UserId}");
+        return Task.CompletedTask;
+    }
+}
+```
+
+### Publishing a Notification
+
+Inject `INotificationPublisher` and call `PublishAsync` — all registered handlers for that notification type will be called.
+
+```csharp
+public class UserService(ICommandSender sender, INotificationPublisher publisher)
+{
+    public async Task<Guid> CreateUser(string name, string email)
+    {
+        var userId = await sender.Send(new CreateUserCommand(name, email));
+
+        await publisher.PublishAsync(new UserCreatedNotification(userId, email));
+
+        return userId;
+    }
+}
+```
+
+### In Minimal APIs
+
+```csharp
+app.MapPost("/users", async (INotificationPublisher publisher, ISender sender) =>
+{
+    var userId = await sender.Send(new CreateUserCommand("Ali", "ali@mail.com"));
+    await publisher.PublishAsync(new UserCreatedNotification(userId, "ali@mail.com"));
+    return Results.Ok(userId);
+});
+```
+
+> **Note:** Handlers are invoked sequentially in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `AggregateException`.
+
+---
+
+## Benchmarks
+
+### BenchmarkDotNet
+
+| Method | Mean | Error | StdDev | Median | Allocated |
+|---------------------------- |---------:|--------:|---------:|---------:|----------:|
+| SendMediatRCommand | 191.2 us | 5.78 us | 16.49 us | 188.0 us | 605 B |
+| SendMediatRQuery | 185.3 us | 6.82 us | 20.10 us | 177.8 us | 745 B |
+| SendCqrsCommand | 111.1 us | 2.16 us | 3.43 us | 110.9 us | 222 B |
+| SendCqrsCommandWithResponse | 109.3 us | 1.34 us | 1.26 us | 109.1 us | 244 B |
+| SendCqrsQuery | 106.8 us | 1.34 us | 1.26 us | 106.7 us | 218 B |
+
+### K6 Load Test (250 virtual users, 1 minute)
+
+| Method | Avg | Med | p(90) | p(95) | Failed | Req/s |
+|---------------------------- |---------:|---------:|---------:|---------:|--------------:|--------:|
+| MediatR | 5.29s | 5.45s | 7.52s | 7.74s | 8.51% (252) | 46.1 |
+| Josephan.CQRS | 5.48s | 5.05s | 7.01s | 7.11s | 1.88% (54) | 44.3 |
+
+### What drives the performance gains?
+
+- **Reduced pipeline overhead** — leaner execution path with fewer allocations per request
+- **Cached delegate execution** — handler delegates are resolved and cached on first use
+- **Simplified behavior resolution** — no unnecessary reflection on hot paths
 
 ---
 

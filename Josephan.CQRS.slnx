@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Benchmarks/">
+    <Project Path="DotNetBenchmark/DotNetBenchmarks.csproj" Id="1c25ede7-e7ea-4aa3-877f-05e0b3f5e9bf" />
+    <Project Path="K6 API LoadTest/K6 API LoadTest.csproj" Id="5a81e758-7056-4e1c-8fd4-7cab44ec679a" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="Josephan.CQRS/Josephan.CQRS.csproj" />
   </Folder>
