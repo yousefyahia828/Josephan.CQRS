@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Josephan.CQRS.Dispatching;
+using Josephan.CQRS.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 
@@ -179,7 +180,7 @@ public class NotificationTests
 
         await publisher.PublishAsync(
             new Notification(),
-            NotificationPublishingStrategy.Paralell);
+            NotificationPublishingStrategy.Parallel);
 
         stopwatch.Stop();
 
