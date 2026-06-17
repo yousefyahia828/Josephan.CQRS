@@ -4,7 +4,7 @@
 /// Defines a handler for a command that produces no result.
 /// </summary>
 /// <typeparam name="TCommand">The type of the command.</typeparam>
-public interface ICommandHandler<TCommand>
+public interface ICommandHandler<in TCommand>
     where TCommand : ICommand
 {
     /// <summary>
@@ -21,7 +21,7 @@ public interface ICommandHandler<TCommand>
 /// </summary>
 /// <typeparam name="TCommand">The type of the command.</typeparam>
 /// <typeparam name="TResponse">The type of the result.</typeparam>
-public interface ICommandHandler<TCommand, TResponse>
+public interface ICommandHandler<in TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {
     /// <summary>

@@ -5,7 +5,7 @@
 /// </summary>
 /// <typeparam name="TQuery">The type of the query.</typeparam>
 /// <typeparam name="TResponse">The type of the result.</typeparam>
-public interface IQueryHandler<TQuery, TResponse>
+public interface IQueryHandler<in TQuery, TResponse>
     where TQuery : IQuery<TResponse>
 {
     /// <summary>
