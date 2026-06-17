@@ -1,4 +1,6 @@
-﻿namespace Josephan.CQRS;
+﻿using Josephan.CQRS.Dispatching;
+
+namespace Josephan.CQRS;
 
 /// <summary>
 /// Defines a publisher for dispatching notifications to all registered handlers.
@@ -9,7 +11,15 @@ public interface INotificationPublisher
     /// Publishes a notification to all registered handlers.
     /// </summary>
     /// <param name="notification">The notification to publish.</param>
+    /// /// <param name="publishingStrategy">
+    /// Specifies the execution strategy for handlers:
+    /// sequential execution or parallel execution.
+    /// Default is <see cref="NotificationPublishingStrategy.Sequential"/>.
+    /// </param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    Task PublishAsync(INotification notification, CancellationToken cancellationToken = default);
+    Task PublishAsync(
+        INotification notification,
+        NotificationPublishingStrategy publishingStrategy = NotificationPublishingStrategy.Sequential,
+        CancellationToken cancellationToken = default);
 }
