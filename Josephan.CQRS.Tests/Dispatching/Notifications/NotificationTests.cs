@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Josephan.CQRS.Dispatching;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 
@@ -67,6 +68,8 @@ public class NotificationTests
         var provider = services.BuildServiceProvider();
 
         var publisher = provider.GetRequiredService<INotificationPublisher>();
+
+        NotificationHandler.Reset();
 
         // Act
         await publisher.PublishAsync(new Notification());
@@ -176,7 +179,7 @@ public class NotificationTests
 
         await publisher.PublishAsync(
             new Notification(),
-            CQRS.Dispatching.NotificationPublishingStrategy.Paralell);
+            NotificationPublishingStrategy.Paralell);
 
         stopwatch.Stop();
 
