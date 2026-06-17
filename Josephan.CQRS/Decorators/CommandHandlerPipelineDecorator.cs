@@ -32,6 +32,7 @@ internal sealed class CommandHandlerPipelineDecorator<TCommand>
 }
 
 [DebuggerStepThrough]
+[DebuggerNonUserCode]
 internal sealed class CommandHandlerPipelineDecorator<TCommand, TResponse>
     : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
