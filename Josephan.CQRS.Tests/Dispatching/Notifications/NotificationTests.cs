@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Tests.Dispatching.Notifications;
 
@@ -17,30 +19,33 @@ public sealed class NotificationHandler : INotificationHandler<Notification>
         CancellationToken = default;
     }
 
-    public Task Handle(Notification notification, CancellationToken cancellationToken)
+    public async Task Handle(Notification notification, CancellationToken cancellationToken)
     {
         CallCount++;
         Counter.NotificationHandlerCalls++;
         CancellationToken = cancellationToken;
-        return Task.CompletedTask;
+
+        await Task.Delay(200, cancellationToken);
     }
 }
 
 public sealed class NotificationHandler1 : INotificationHandler<Notification>
 {
-    public Task Handle(Notification notification, CancellationToken cancellationToken)
+    public async Task Handle(Notification notification, CancellationToken cancellationToken)
     {
         Counter.NotificationHandlerCalls++;
-        return Task.CompletedTask;
+
+        await Task.Delay(200, cancellationToken);
     }
 }
 
 public sealed class NotificationHandler2 : INotificationHandler<Notification>
 {
-    public Task Handle(Notification notification, CancellationToken cancellationToken)
+    public async Task Handle(Notification notification, CancellationToken cancellationToken)
     {
         Counter.NotificationHandlerCalls++;
-        return Task.CompletedTask;
+
+        await Task.Delay(200, cancellationToken);
     }
 }
 
@@ -128,5 +133,57 @@ public class NotificationTests
 
         // Act + Assert (No exception means passing) so no need to assert explictly
         await publisher.PublishAsync(new UnhandledNotification());
+    }
+
+    [Fact]
+    public async Task Publish_Should_Invoke_Handlers_Sequentially()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        services.AddCQRS(typeof(Notification).Assembly);
+
+        var provider = services.BuildServiceProvider();
+
+        var publisher = provider.GetRequiredService<INotificationPublisher>();
+
+        //Act
+        var stopwatch = Stopwatch.StartNew();
+
+        // Default is sequential
+        await publisher.PublishAsync(new Notification());
+
+        stopwatch.Stop();
+
+        // Assert (Each Handler delays 200ms) x3 ie.. 200 → 200 → 200
+        stopwatch.Elapsed.TotalMilliseconds.Should().BeGreaterThanOrEqualTo(600);
+    }
+
+    [Fact]
+    public async Task Publish_Should_Invoke_Handlers_In_Parallel()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        services.AddCQRS(typeof(Notification).Assembly);
+
+        var provider = services.BuildServiceProvider();
+
+        var publisher = provider.GetRequiredService<INotificationPublisher>();
+
+        // Act
+        var stopwatch = Stopwatch.StartNew();
+
+        await publisher.PublishAsync(
+            new Notification(),
+            CQRS.Dispatching.NotificationPublishingStrategy.Paralell);
+
+        stopwatch.Stop();
+
+        // Assert (Each Handler delays 200ms)
+        // So total number is expected to be 200
+        // But I'll test it to be for example less than 300 or 250
+
+        stopwatch.Elapsed.TotalMilliseconds.Should().BeLessThan(250);
     }
 }
