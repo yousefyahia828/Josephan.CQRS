@@ -108,7 +108,7 @@ public class NotificationTests
         var cts = new CancellationTokenSource();
 
         // Act
-        await publisher.PublishAsync(new Notification(), cts.Token);
+        await publisher.PublishAsync(new Notification(), cancellationToken: cts.Token);
 
         // Assert
         Assert.Equal(cts.Token, NotificationHandler.CancellationToken);
