@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Josephan.CQRS.Dispatching.Shared;
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Linq.Expressions;
@@ -15,8 +16,8 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
         Func<IServiceProvider, object, CancellationToken, Task>> _voidCache = new();
 
     private static readonly ConcurrentDictionary<
-        Type,
-        Func<IServiceProvider, object, CancellationToken, Task<object>>> _genericCache = new();
+        CacheKey,
+        object> _genericCache = new();
 
     private static readonly MethodInfo _getRequiredServiceMethod =
         typeof(ServiceProviderServiceExtensions)
@@ -26,40 +27,48 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
                 m.IsGenericMethod &&
                 m.GetParameters().Length == 1);
 
-    private static readonly MethodInfo _convertTaskDefinition =
-        typeof(CommandSender)
-            .GetMethod(nameof(ConvertTask), BindingFlags.NonPublic | BindingFlags.Static)!;
-
-    public Task Send(ICommand command)
-    {
-        return Send(command, default);
-    }
-
     public Task Send(ICommand command, CancellationToken ct)
     {
         var commandType = command.GetType();
 
-        var invoker = _voidCache.GetOrAdd(commandType, BuildVoidInvoker);
+        var invoker = _voidCache.GetOrAdd(
+            commandType,
+            BuildVoidInvoker);
 
         return invoker(serviceProvider, command, ct);
     }
 
-    public Task<TResponse> Send<TResponse>(ICommand<TResponse> command)
-    {
-        return Send(command, default);
-    }
-
-    public async Task<TResponse> Send<TResponse>(
+    public Task<TResponse> Send<TResponse>(
         ICommand<TResponse> command,
         CancellationToken ct)
     {
         var commandType = command.GetType();
 
-        var invoker = _genericCache.GetOrAdd(
+        var key = new CacheKey(
             commandType,
-            _ => BuildGenericInvoker<TResponse>(commandType));
+            typeof(TResponse));
 
-        return (TResponse)await invoker(serviceProvider, command, ct);
+        var cached = _genericCache.GetOrAdd(
+            key,
+            static k => BuildGenericInvoker<TResponse>(k.RequestType));
+
+        var invoker =
+            (Func<IServiceProvider,
+                  ICommand<TResponse>,
+                  CancellationToken,
+                  Task<TResponse>>)cached;
+
+        var task = invoker(
+            serviceProvider,
+            command,
+            ct);
+
+        return task.IsCompletedSuccessfully
+            ? task
+            : Awaited(task);
+
+        static async Task<TResponse> Awaited(Task<TResponse> t)
+            => await t;
     }
 
     private static Func<IServiceProvider, object, CancellationToken, Task>
@@ -69,7 +78,7 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
             .MakeGenericType(commandType);
 
         var handleMethod = handlerType.GetMethod(
-            "Handle",
+            nameof(ICommandHandler<ICommand>.Handle),
             BindingFlags.Public | BindingFlags.Instance)!;
 
         var getServiceMethod = _getRequiredServiceMethod
@@ -79,63 +88,67 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
         var cmdParam = Expression.Parameter(typeof(object), "cmd");
         var ctParam = Expression.Parameter(typeof(CancellationToken), "ct");
 
-        var handlerResolve = Expression.Call(getServiceMethod, spParam);
+        var handler = Expression.Call(getServiceMethod, spParam);
 
-        var handlerCast = Expression.Convert(handlerResolve, handlerType);
+        var handlerCast = Expression.Convert(handler, handlerType);
         var commandCast = Expression.Convert(cmdParam, commandType);
 
-        var call = Expression.Call(handlerCast, handleMethod, commandCast, ctParam);
+        var call = Expression.Call(
+            handlerCast,
+            handleMethod,
+            commandCast,
+            ctParam);
 
         return Expression.Lambda<
             Func<IServiceProvider, object, CancellationToken, Task>>(
-                call,
-                spParam,
-                cmdParam,
-                ctParam)
+            call,
+            spParam,
+            cmdParam,
+            ctParam)
             .Compile();
     }
 
-
-    private static Func<IServiceProvider, object, CancellationToken, Task<object>>
+    private static Func<
+        IServiceProvider,
+        ICommand<TResponse>,
+        CancellationToken,
+        Task<TResponse>>
         BuildGenericInvoker<TResponse>(Type commandType)
     {
         var handlerType = typeof(ICommandHandler<,>)
             .MakeGenericType(commandType, typeof(TResponse));
 
         var handleMethod = handlerType.GetMethod(
-            "Handle",
+            nameof(ICommandHandler<ICommand<TResponse>, TResponse>.Handle),
             BindingFlags.Public | BindingFlags.Instance)!;
 
         var getServiceMethod = _getRequiredServiceMethod
             .MakeGenericMethod(handlerType);
 
-        var convertTaskMethod = _convertTaskDefinition
-            .MakeGenericMethod(typeof(TResponse));
-
         var spParam = Expression.Parameter(typeof(IServiceProvider), "sp");
-        var cmdParam = Expression.Parameter(typeof(object), "cmd");
+        var cmdParam = Expression.Parameter(typeof(ICommand<TResponse>), "cmd");
         var ctParam = Expression.Parameter(typeof(CancellationToken), "ct");
 
-        var handlerResolve = Expression.Call(getServiceMethod, spParam);
+        var handler = Expression.Call(getServiceMethod, spParam);
 
-        var handlerCast = Expression.Convert(handlerResolve, handlerType);
+        var handlerCast = Expression.Convert(handler, handlerType);
         var commandCast = Expression.Convert(cmdParam, commandType);
 
-        var call = Expression.Call(handlerCast, handleMethod, commandCast, ctParam);
-
-        var converted = Expression.Call(convertTaskMethod, call);
+        var call = Expression.Call(
+            handlerCast,
+            handleMethod,
+            commandCast,
+            ctParam);
 
         return Expression.Lambda<
-            Func<IServiceProvider, object, CancellationToken, Task<object>>>(
-                converted,
-                spParam,
-                cmdParam,
-                ctParam)
+            Func<IServiceProvider,
+                 ICommand<TResponse>,
+                 CancellationToken,
+                 Task<TResponse>>>(
+            call,
+            spParam,
+            cmdParam,
+            ctParam)
             .Compile();
-    }
-
-    private static async Task<object> ConvertTask<TResponse>(Task<TResponse> task)
-    {
-        return (object)(await task)!;
     }
 }
