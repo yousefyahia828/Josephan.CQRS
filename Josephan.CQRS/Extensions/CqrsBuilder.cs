@@ -45,6 +45,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// </returns>
     public CqrsBuilder AddHandlersFromAssemblies(params Assembly[] assemblies)
     {
+        ArgumentNullException.ThrowIfNull(assemblies);
+
         var handlerTypes = assemblies
             .Distinct()
             .SelectMany(assembly => GetLoadableTypes(assembly))
