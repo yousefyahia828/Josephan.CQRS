@@ -58,7 +58,10 @@ public sealed class SendCommandTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingCommand).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingCommand).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -77,7 +80,10 @@ public sealed class SendCommandTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingCommand).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingCommand).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -94,7 +100,10 @@ public sealed class SendCommandTests
         // Arrage
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingCommand).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingCommand).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -116,7 +125,10 @@ public sealed class SendCommandTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingCommand).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingCommand).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 

@@ -15,7 +15,10 @@ public class CustomBehaviorTests
 
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Command).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
+        });
 
         services.AddTransient(
             typeof(IPipelineBehavior<,>),
@@ -44,7 +47,10 @@ public class CustomBehaviorTests
 
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Query).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Query).Assembly);
+        });
 
         services.AddTransient(
             typeof(IPipelineBehavior<,>),

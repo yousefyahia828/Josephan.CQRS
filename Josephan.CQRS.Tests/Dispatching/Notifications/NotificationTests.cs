@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using Josephan.CQRS.Dispatching;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 
@@ -63,7 +62,10 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -84,7 +86,10 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -105,7 +110,11 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -128,7 +137,11 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -144,7 +157,11 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -168,7 +185,11 @@ public class NotificationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Notification).Assembly);
+
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 

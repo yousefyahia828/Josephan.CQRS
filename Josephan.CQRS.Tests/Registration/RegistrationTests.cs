@@ -14,7 +14,10 @@ public class RegistrationTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddCQRS(typeof(Command).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -32,7 +35,11 @@ public class RegistrationTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddCQRS(typeof(Command).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
+        });
+
         var provider = services.BuildServiceProvider();
 
         // Assert
@@ -46,7 +53,11 @@ public class RegistrationTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddCQRS(typeof(Query).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Query).Assembly);
+        });
+
         var provider = services.BuildServiceProvider();
 
         // Assert
@@ -60,7 +71,11 @@ public class RegistrationTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddCQRS(typeof(Notification).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(Notification).Assembly);
+        });
+
         var provider = services.BuildServiceProvider();
 
         // Assert
@@ -73,8 +88,9 @@ public class RegistrationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(DummyCommand).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
             cfg.AddBehavior(typeof(TestBehavior1<,>));
         });
 
@@ -96,8 +112,9 @@ public class RegistrationTests
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(DummyCommand).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
             cfg.AddBehavior<DummyCommand, Unit, ShortCircuitBehavior>();
         });
 

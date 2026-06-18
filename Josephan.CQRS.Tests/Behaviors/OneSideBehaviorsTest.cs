@@ -39,8 +39,9 @@ public class OneSideBehaviorsTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Command).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
             cfg.AddCommandBehavior(typeof(CommandOnlyBehavior<,>));
             cfg.AddQueryBehavior(typeof(QueryOnlyBehavior<,>));
         });
@@ -69,8 +70,9 @@ public class OneSideBehaviorsTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(Command).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
             cfg.AddCommandBehavior(typeof(CommandOnlyBehavior<,>));
             cfg.AddQueryBehavior(typeof(QueryOnlyBehavior<,>));
         });

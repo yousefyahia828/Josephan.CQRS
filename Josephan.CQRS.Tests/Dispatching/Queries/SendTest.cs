@@ -35,7 +35,10 @@ public class SendQueriesTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingPongQuery).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingPongQuery).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -54,7 +57,10 @@ public class SendQueriesTest
         //Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingPongQuery).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingPongQuery).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 
@@ -71,7 +77,10 @@ public class SendQueriesTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(PingPongQuery).Assembly);
+        services.AddCQRS(cfg =>
+        {
+            cfg.AddHandlersFromAssemblies(typeof(PingPongQuery).Assembly);
+        });
 
         var provider = services.BuildServiceProvider();
 

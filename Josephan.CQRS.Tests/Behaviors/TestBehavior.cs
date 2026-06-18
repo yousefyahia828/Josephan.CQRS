@@ -87,8 +87,9 @@ public class BehaviorTest
 
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(DummyCommand).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
             cfg.AddBehavior(typeof(TestBehavior1<,>));
             cfg.AddBehavior(typeof(TestBehavior2<,>));
         });
@@ -122,8 +123,9 @@ public class BehaviorTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(DummyCommand).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
             cfg.AddBehavior<DummyCommand, Unit, ShortCircuitBehavior>();
         });
 
@@ -147,8 +149,9 @@ public class BehaviorTest
         // Arrange
         var services = new ServiceCollection();
 
-        services.AddCQRS(typeof(DummyCommand).Assembly, cfg =>
+        services.AddCQRS(cfg =>
         {
+            cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
             cfg.AddBehavior(typeof(TestBehavior1<,>));
         });
 
