@@ -23,9 +23,10 @@ public class Benchmarks
 
         services.AddLogging();
 
-        services.AddCQRS(typeof(CqrsCommand).Assembly, cfg =>
+        services.AddCQRS(options =>
         {
-            cfg.AddBehavior(typeof(CqrsProfilingBehavior<,>));
+            options.AddHandlersFromAssemblies(assembly);
+            options.AddBehavior(typeof(CqrsProfilingBehavior<,>));
         });
 
         services.AddMediatR(options =>

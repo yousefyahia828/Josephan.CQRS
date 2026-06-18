@@ -1,6 +1,8 @@
 ﻿using Josephan.CQRS.Decorators;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Diagnostics;
+using System.Reflection;
 
 namespace Josephan.CQRS;
 
@@ -15,12 +17,83 @@ namespace Josephan.CQRS;
 [DebuggerNonUserCode]
 public sealed class CqrsBuilder(IServiceCollection services)
 {
+    private static readonly HashSet<Type> _supportedGenericTypes =
+    [
+        typeof(ICommandHandler<>),
+        typeof(ICommandHandler<,>),
+        typeof(IQueryHandler<,>),
+        typeof(INotificationHandler<>)
+    ];
+
     /// <summary>
     /// Gets the underlying service collection used for registration.
     /// </summary>
-    public IServiceCollection Services { get; } = services;
+    private IServiceCollection Services { get; } = services;
 
     private bool _decorated = false;
+
+
+    /// <summary>
+    /// Registers all command, query, and notification handlers
+    /// found in the specified assemblies.
+    /// </summary>
+    /// <param name="assemblies">
+    /// The assemblies to scan for handler implementations.
+    /// </param>
+    /// <returns>
+    /// The current <see cref="CqrsBuilder"/> instance.
+    /// </returns>
+    public CqrsBuilder AddHandlersFromAssemblies(params Assembly[] assemblies)
+    {
+        var handlerTypes = assemblies
+            .Distinct()
+            .SelectMany(assembly => GetLoadableTypes(assembly))
+            .Where(t => t is { IsClass: true, IsAbstract: false })
+            .ToArray();
+
+        List<ServiceDescriptor>? serviceDescriptors = null;
+
+        foreach (var implementationType in handlerTypes)
+        {
+            foreach (var @interface in implementationType.GetInterfaces())
+            {
+                if (!@interface.IsGenericType)
+                    continue;
+
+                var definition = @interface.GetGenericTypeDefinition();
+
+                if (!_supportedGenericTypes.Contains(definition))
+                    continue;
+
+                serviceDescriptors ??= [];
+
+                serviceDescriptors.Add(
+                    ServiceDescriptor.Scoped(@interface, implementationType));
+            }
+        }
+
+        if (serviceDescriptors is not null)
+        {
+            Services.TryAddEnumerable(serviceDescriptors);
+        }
+
+        return this;
+    }
+
+    private static Type[] GetLoadableTypes(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(t => t is not null).ToArray()!;
+        }
+    }
+
 
     /// <summary>
     /// Registers a closed (non-open-generic) pipeline behavior
@@ -51,14 +124,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
     {
         EnsureGeneralPipelineBehavior(behaviorType);
 
-        if (behaviorType.IsGenericTypeDefinition)
-        {
-            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
-        }
-        else
-        {
-            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
-        }
+        Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
 
         return this;
     }

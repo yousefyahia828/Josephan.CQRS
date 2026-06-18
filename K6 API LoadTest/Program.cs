@@ -19,8 +19,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 Assembly assembly = Assembly.GetExecutingAssembly();
 
-builder.Services.AddCQRS(assembly, cfg =>
+builder.Services.AddCQRS(cfg =>
 {
+    cfg.AddHandlersFromAssemblies(assembly);
     cfg.AddBehavior(typeof(CqrsProfilingBehavior<,>));
 });
 
