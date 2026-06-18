@@ -1,4 +1,5 @@
 ﻿using Josephan.CQRS.Decorators;
+using Josephan.CQRS.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Diagnostics;
@@ -229,15 +230,15 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
         _decorated = true;
 
-        Services.TryDecorate(
+        Services.DecorateOpenGeneric(
             typeof(IQueryHandler<,>),
             typeof(QueryHandlerPipelineDecorator<,>));
 
-        Services.TryDecorate(
+        Services.DecorateOpenGeneric(
             typeof(ICommandHandler<>),
             typeof(CommandHandlerPipelineDecorator<>));
 
-        Services.TryDecorate(
+        Services.DecorateOpenGeneric(
             typeof(ICommandHandler<,>),
             typeof(CommandHandlerPipelineDecorator<,>));
     }
