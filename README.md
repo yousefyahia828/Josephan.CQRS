@@ -48,10 +48,26 @@ and supports:
 ### Register CQRS
 
 ```csharp
-services.AddCQRS(typeof(Program).Assembly, cfg =>
+// Single assembly
+services.AddCQRS(options =>
 {
-    cfg.AddBehavior(typeof(ValidationBehavior<,>));
-    cfg.AddBehavior(typeof(LoggingBehavior<,>));
+    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
+
+    options.AddBehavior(typeof(ValidationBehavior));
+    options.AddBehavior(typeof(LoggingBehavior));
+});
+```
+
+```csharp
+// Multiple assemblies
+services.AddCQRS(options =>
+{
+    options.AddHandlersFromAssemblies(
+        typeof(Program).Assembly,
+        typeof(OrderModule).Assembly);
+
+    options.AddBehavior(typeof(ValidationBehavior));
+    options.AddBehavior(typeof(LoggingBehavior));
 });
 ```
 
@@ -70,7 +86,7 @@ public record CreateUserCommand(string Name, string Email) : ICommand;
 ```csharp
 public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand>
 {
-    public Task Handle(CreateUserCommand command, CancellationToken ct = default)
+    public Task Handle(CreateUserCommand command, CancellationToken ct)
         => Task.CompletedTask;
 }
 ```
@@ -82,7 +98,7 @@ public record CreateUserCommand(string Name) : ICommand<Guid>;
 
 public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand, Guid>
 {
-    public Task<Guid> Handle(CreateUserCommand command, CancellationToken ct = default)
+    public Task<Guid> Handle(CreateUserCommand command, CancellationToken ct)
         => Task.FromResult(Guid.NewGuid());
 }
 ```
@@ -102,7 +118,7 @@ public record GetUserQuery(Guid Id) : IQuery<UserDto>;
 ```csharp
 public class GetUserQueryHandler : IQueryHandler<GetUserQuery, UserDto>
 {
-    public Task<UserDto> Handle(GetUserQuery query, CancellationToken ct = default)
+    public Task<UserDto> Handle(GetUserQuery query, CancellationToken ct)
         => Task.FromResult(new UserDto(query.Id, "Yousef"));
 }
 ```
@@ -210,20 +226,22 @@ public class CachingBehavior : IPipelineBehavior<GetUserQuery, UserDto>
 ### Via `AddCQRS` (recommended)
 
 ```csharp
-services.AddCQRS(typeof(Program).Assembly, cfg =>
+services.AddCQRS(options =>
 {
+    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
+
     // Open-generic — applies to all requests
-    cfg.AddBehavior(typeof(LoggingBehavior<,>));
-    cfg.AddBehavior(typeof(ValidationBehavior<,>));
+    options.AddBehavior(typeof(LoggingBehavior));
+    options.AddBehavior(typeof(ValidationBehavior));
 
     // Closed-generic — applies to one specific request
-    cfg.AddBehavior<GetUserQuery, UserDto, CachingBehavior>();
+    options.AddBehavior();
 
     // Command-only
-    cfg.AddCommandBehavior(typeof(AuditBehavior<,>));
+    options.AddCommandBehavior(typeof(AuditBehavior));
 
     // Query-only
-    cfg.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
+    options.AddQueryBehavior(typeof(QueryCachingBehavior));
 });
 ```
 
@@ -355,7 +373,9 @@ public class AuditUserCreationHandler : INotificationHandler<UserCreatedNotifica
 
 ### Publishing a Notification
 
-Inject `INotificationPublisher` and call `PublishAsync` — all registered handlers for that notification type will be called.
+#### Sequential (default)
+
+Handlers are invoked one after another in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `AggregateException`.
 
 ```csharp
 public class UserService(ICommandSender sender, INotificationPublisher publisher)
@@ -371,6 +391,33 @@ public class UserService(ICommandSender sender, INotificationPublisher publisher
 }
 ```
 
+#### Parallel
+
+All handlers are invoked concurrently. Exceptions from any handler are collected and rethrown as an `AggregateException`.
+
+```csharp
+try
+{
+    await publisher.PublishAsync(
+        new UserCreatedNotification(userId, email),
+        NotificationPublishingStrategy.Parallel);
+}
+catch (AggregateException aggregateEx)
+{
+    foreach (var ex in aggregateEx.InnerExceptions)
+    {
+        Console.WriteLine(ex.Message);
+    }
+}
+```
+
+### Publishing Strategies
+
+| Strategy | Behavior |
+|---|---|
+| `Sequential` | Handlers run one after another in registration order — **default** |
+| `Parallel` | Handlers run concurrently — use when handlers are independent and order does not matter |
+
 ### In Minimal APIs
 
 ```csharp
@@ -381,9 +428,6 @@ app.MapPost("/users", async (INotificationPublisher publisher, ISender sender) =
     return Results.Ok(userId);
 });
 ```
-
-> **Note:** Handlers are invoked sequentially in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `AggregateException`.
-
 ---
 
 ## Benchmarks
