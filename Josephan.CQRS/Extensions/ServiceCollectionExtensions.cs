@@ -1,5 +1,6 @@
 ﻿using Josephan.CQRS.Dispatching;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Diagnostics;
 
 namespace Josephan.CQRS;
@@ -29,7 +30,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         Action<CqrsBuilder>? configure = null)
         => services
-            .AddDispatching()
+            .AddCoreServices()
             .ConfigureCQRS(configure);
     private static IServiceCollection ConfigureCQRS(
         this IServiceCollection services,
@@ -47,14 +48,18 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers CQRS dispatching services such as command and query senders.
     /// </summary>
-    private static IServiceCollection AddDispatching(
+    private static IServiceCollection AddCoreServices(
         this IServiceCollection services)
     {
-        services.AddScoped<ICommandSender, CommandSender>();
-        services.AddScoped<IQuerySender, QuerySender>();
+        List<ServiceDescriptor> serviceDescriptors =
+        [
+            ServiceDescriptor.Scoped(typeof(ICommandSender), typeof(CommandSender)),
+            ServiceDescriptor.Scoped(typeof(IQuerySender), typeof(QuerySender)),
+            ServiceDescriptor.Scoped(typeof(ISender), typeof(Sender)),
+            ServiceDescriptor.Scoped(typeof(INotificationPublisher), typeof(NotificationPublisher)),
+        ];
 
-        services.AddScoped<ISender, Sender>();
-        services.AddScoped<INotificationPublisher, NotificationPublisher>();
+        services.TryAddEnumerable(serviceDescriptors);
 
         return services;
     }
