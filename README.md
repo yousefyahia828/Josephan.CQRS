@@ -53,8 +53,8 @@ services.AddCQRS(options =>
 {
     options.AddHandlersFromAssemblies(typeof(Program).Assembly);
 
-    options.AddBehavior(typeof(ValidationBehavior));
-    options.AddBehavior(typeof(LoggingBehavior));
+    options.AddBehavior(typeof(ValidationBehavior<,>));
+    options.AddBehavior(typeof(LoggingBehavior<,>));
 });
 ```
 
@@ -231,17 +231,17 @@ services.AddCQRS(options =>
     options.AddHandlersFromAssemblies(typeof(Program).Assembly);
 
     // Open-generic — applies to all requests
-    options.AddBehavior(typeof(LoggingBehavior));
-    options.AddBehavior(typeof(ValidationBehavior));
+    options.AddBehavior(typeof(LoggingBehavior<,>));
+    options.AddBehavior(typeof(ValidationBehavior<,>));
 
     // Closed-generic — applies to one specific request
-    options.AddBehavior();
+    options.AddBehavior<DummyQuery, string, ShortCircuitBehavior>();
 
     // Command-only
-    options.AddCommandBehavior(typeof(AuditBehavior));
+    options.AddCommandBehavior(typeof(AuditBehavior<,>));
 
     // Query-only
-    options.AddQueryBehavior(typeof(QueryCachingBehavior));
+    options.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
 });
 ```
 
