@@ -375,7 +375,7 @@ public class AuditUserCreationHandler : INotificationHandler<UserCreatedNotifica
 
 #### Sequential (default)
 
-Handlers are invoked one after another in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `AggregateException`.
+Handlers are invoked one after another in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `BroadcastFailedException`.
 
 ```csharp
 public class UserService(ICommandSender sender, INotificationPublisher publisher)
@@ -393,7 +393,7 @@ public class UserService(ICommandSender sender, INotificationPublisher publisher
 
 #### Parallel
 
-All handlers are invoked concurrently. Exceptions from any handler are collected and rethrown as an `AggregateException`.
+All handlers are invoked concurrently. Exceptions from any handler are collected and rethrown as an `BroadcastFailedException`.
 
 ```csharp
 try
@@ -402,11 +402,12 @@ try
         new UserCreatedNotification(userId, email),
         NotificationPublishingStrategy.Parallel);
 }
-catch (AggregateException aggregateEx)
+catch (BroadcastFailedException ex)
 {
-    foreach (var ex in aggregateEx.InnerExceptions)
+    foreach (var typed in ex.TypedExceptions)
     {
-        Console.WriteLine(ex.Message);
+        logger.LogError(typed.Exception,
+            "Handler {Handler} failed", typed.Type.Name);
     }
 }
 ```
