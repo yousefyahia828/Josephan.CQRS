@@ -1,4 +1,5 @@
-﻿using Josephan.CQRS.Tests.Behaviors;
+﻿using FluentAssertions;
+using Josephan.CQRS.Tests.Behaviors;
 using Josephan.CQRS.Tests.Behaviors.Shared;
 using Josephan.CQRS.Tests.Dispatching.Notifications;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,26 +8,37 @@ namespace Josephan.CQRS.Tests.Registration;
 
 public class RegistrationTests
 {
+    private static readonly HashSet<Type> _coreServicesType =
+    [
+        typeof(ICommandSender),
+        typeof(IQuerySender),
+        typeof(ISender),
+        typeof(INotificationPublisher),
+    ];
+
     [Fact]
-    public void AddCQRS_Should_Register_Core_Services()
+    public void AddCQRS_Should_Register_Core_Services_Once()
     {
-        // Arrange
+        // Arrage
         var services = new ServiceCollection();
 
         // Act
-        services.AddCQRS(cfg =>
-        {
-            cfg.AddHandlersFromAssemblies(typeof(Command).Assembly);
-        });
-
-        var provider = services.BuildServiceProvider();
+        services.AddCQRS();
+        services.AddCQRS();
+        services.AddCQRS();
 
         // Assert
-        Assert.NotNull(provider.GetRequiredService<ISender>());
-        Assert.NotNull(provider.GetRequiredService<ICommandSender>());
-        Assert.NotNull(provider.GetRequiredService<IQuerySender>());
-        Assert.NotNull(provider.GetRequiredService<INotificationPublisher>());
+        var coreServices = services
+           .GroupBy(g => g.ServiceType)
+           .Where(g => _coreServicesType.Contains(g.Key))
+           .ToList();
+
+        // All Registered Assertion
+        coreServices.Should().HaveCount(_coreServicesType.Count);
+        // All Registered Once Assertion
+        coreServices.All(g => g.Count() == 1).Should().BeTrue();
     }
+
 
     [Fact]
     public void AddCQRS_Should_Register_CommandHandlers()
