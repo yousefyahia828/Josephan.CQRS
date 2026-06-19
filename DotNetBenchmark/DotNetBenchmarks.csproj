@@ -14,9 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Josephan.CQRS">
-      <HintPath>..\Josephan.CQRS\bin\Debug\net8.0\Josephan.CQRS.dll</HintPath>
-    </Reference>
+    <ProjectReference Include="..\Josephan.CQRS\Josephan.CQRS.csproj" />
   </ItemGroup>
 
 </Project>
