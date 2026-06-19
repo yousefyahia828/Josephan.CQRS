@@ -7,7 +7,7 @@
 	<NoWarn>IDE0130</NoWarn>
 
 	<PackageId>Josephan.CQRS</PackageId>
-	<Version>3.0.0</Version>
+	<Version>3.0.1</Version>
 	<Authors>Yousef Yahia</Authors>
 
 	<Description>
