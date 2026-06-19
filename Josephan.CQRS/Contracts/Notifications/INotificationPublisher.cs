@@ -9,7 +9,7 @@ public interface INotificationPublisher
     /// Publishes a notification to all registered handlers.
     /// </summary>
     /// <param name="notification">The notification to publish.</param>
-    /// /// <param name="publishingStrategy">
+    /// <param name="publishingStrategy">
     /// Specifies the execution strategy for handlers:
     /// sequential execution or parallel execution.
     /// Default is <see cref="NotificationPublishingStrategy.Sequential"/>.

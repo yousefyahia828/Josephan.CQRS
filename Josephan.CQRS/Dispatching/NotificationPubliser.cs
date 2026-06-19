@@ -16,7 +16,6 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
         Type,
         Func<object, object, CancellationToken, Task>> _cache = new();
 
-
     public async Task PublishAsync(
         INotification notification,
         NotificationPublishingStrategy publishingStrategy = NotificationPublishingStrategy.Sequential,
@@ -28,37 +27,53 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
         var handlerType = typeof(INotificationHandler<>)
             .MakeGenericType(notificationType);
 
-        IEnumerable<object?> handlers = serviceProvider.GetServices(handlerType);
+        var handlers = serviceProvider
+            .GetServices(handlerType)
+            .Where(h => h is not null)
+            .Cast<object>()
+            .ToList();
 
-        if (handlers is ICollection<object> c && c.Count == 1)
+        if (handlers.Count == 1)
         {
-            await invoker(c, notification, ct);
+            try
+            {
+                await invoker(handlers[0], notification, ct);
+            }
+            catch (Exception ex)
+            {
+                throw new BroadcastFailedException(
+                    FailedPublishingMessage,
+                    new TypedException(handlers[0].GetType(), ex));
+            }
+
             return;
         }
 
         if (publishingStrategy == NotificationPublishingStrategy.Sequential)
         {
-            List<Exception>? exceptions = null;
+            List<TypedException>? exceptions = null;
 
             foreach (var handler in handlers)
             {
                 try
                 {
-                    await invoker(handler!, notification, ct);
+                    await invoker(handler, notification, ct);
                 }
                 catch (Exception ex)
                 {
-                    (exceptions ??= []).Add(ex);
+                    exceptions ??= [];
+
+                    exceptions.Add(new TypedException(handler.GetType(), ex));
                 }
             }
 
             if (exceptions is not null)
-                throw new AggregateException(FailedPublishingMessage, exceptions);
+                throw new BroadcastFailedException(FailedPublishingMessage, [.. exceptions]);
 
             return;
         }
 
-        var concurrentExceptions = new ConcurrentBag<Exception>();
+        var concurrentExceptions = new ConcurrentBag<TypedException>();
 
         await Parallel.ForEachAsync(
             handlers.ToArray(),
@@ -67,16 +82,16 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
             {
                 try
                 {
-                    await invoker(handler!, notification, token);
+                    await invoker(handler, notification, token);
                 }
                 catch (Exception ex)
                 {
-                    concurrentExceptions.Add(ex);
+                    concurrentExceptions.Add(new TypedException(handler.GetType(), ex));
                 }
             });
 
         if (!concurrentExceptions.IsEmpty)
-            throw new AggregateException(FailedPublishingMessage, concurrentExceptions);
+            throw new BroadcastFailedException(FailedPublishingMessage, [.. concurrentExceptions]);
     }
 
     private static Func<object, object, CancellationToken, Task>
