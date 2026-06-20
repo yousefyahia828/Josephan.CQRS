@@ -10,11 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="Josephan.CQRS" Version="3.0.1" />
     <PackageReference Include="MediatR" Version="14.1.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Josephan.CQRS\Josephan.CQRS.csproj" />
   </ItemGroup>
 
 </Project>

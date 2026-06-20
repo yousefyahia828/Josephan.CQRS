@@ -15,7 +15,14 @@ public sealed class BroadcastFailedException : Exception
         params TypedException[] typedExceptions)
     {
         Message = message;
-        TypedExceptions = [.. typedExceptions];
+        TypedExceptions = typedExceptions;
+    }
+
+    internal BroadcastFailedException(
+        string message,
+        IEnumerable<TypedException> typedExceptions)
+        : this(message, [.. typedExceptions])
+    {
     }
 
     /// <summary>Gets a message that describes the broadcast failure.</summary>

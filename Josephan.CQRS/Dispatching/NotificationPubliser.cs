@@ -68,7 +68,7 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
             }
 
             if (exceptions is not null)
-                throw new BroadcastFailedException(FailedPublishingMessage, [.. exceptions]);
+                throw new BroadcastFailedException(FailedPublishingMessage, exceptions);
 
             return;
         }
@@ -91,7 +91,7 @@ internal sealed class NotificationPublisher(IServiceProvider serviceProvider) : 
             });
 
         if (!concurrentExceptions.IsEmpty)
-            throw new BroadcastFailedException(FailedPublishingMessage, [.. concurrentExceptions]);
+            throw new BroadcastFailedException(FailedPublishingMessage, concurrentExceptions);
     }
 
     private static Func<object, object, CancellationToken, Task>
