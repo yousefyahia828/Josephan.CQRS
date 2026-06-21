@@ -237,6 +237,9 @@ services.AddCQRS(options =>
     // Closed-generic — applies to one specific request
     options.AddBehavior<DummyQuery, string, ShortCircuitBehavior>();
 
+    // Or Simply (Fixed Bug In Previos Versions)
+    options.AddBehavior<ShortCircuitBehavior>()
+
     // Command-only
     options.AddCommandBehavior(typeof(AuditBehavior<,>));
 
