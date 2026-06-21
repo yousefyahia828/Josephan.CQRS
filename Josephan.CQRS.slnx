@@ -9,7 +9,7 @@
   <Folder Name="/src/">
     <Project Path="Josephan.CQRS/Josephan.CQRS.csproj" />
   </Folder>
-  <Folder Name="/tests/">
+  <Folder Name="/test/">
     <Project Path="Josephan.CQRS.Tests/Josephan.CQRS.Tests.csproj" Id="a24d9c1a-20f7-4313-b2a4-5641cee97c31" />
   </Folder>
 </Solution>
