@@ -1,15 +1,15 @@
 <Solution>
   <Folder Name="/Benchmarks/">
-    <Project Path="DotNetBenchmark/DotNetBenchmarks.csproj" Id="1c25ede7-e7ea-4aa3-877f-05e0b3f5e9bf" />
-    <Project Path="K6 API LoadTest/K6 API LoadTest.csproj" Id="5a81e758-7056-4e1c-8fd4-7cab44ec679a" />
+    <Project Path="benchmark/DotNetBenchmark/DotNetBenchmarks.csproj" />
+    <Project Path="benchmark/K6 API LoadTest/K6 API LoadTest.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="Josephan.CQRS/Josephan.CQRS.csproj" />
+    <Project Path="src/Josephan.CQRS/Josephan.CQRS.csproj" />
   </Folder>
   <Folder Name="/test/">
-    <Project Path="Josephan.CQRS.Tests/Josephan.CQRS.Tests.csproj" Id="a24d9c1a-20f7-4313-b2a4-5641cee97c31" />
+    <Project Path="test/Josephan.CQRS.Tests/Josephan.CQRS.Tests.csproj" />
   </Folder>
 </Solution>
