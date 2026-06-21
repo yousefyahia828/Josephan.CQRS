@@ -126,7 +126,7 @@ public class BehaviorTest
         services.AddCQRS(cfg =>
         {
             cfg.AddHandlersFromAssemblies(typeof(DummyCommand).Assembly);
-            cfg.AddBehavior<DummyCommand, Unit, ShortCircuitBehavior>();
+            cfg.AddBehavior<ShortCircuitBehavior>();
         });
 
         var provider = services.BuildServiceProvider();

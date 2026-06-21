@@ -127,7 +127,20 @@ public sealed class CqrsBuilder(IServiceCollection services)
     {
         EnsureGeneralPipelineBehavior(behaviorType);
 
-        Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
+        if (behaviorType.IsGenericTypeDefinition)
+        {
+            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
+        }
+        else
+        {
+            var serviceType = behaviorType
+                .GetInterfaces()
+                .First(i =>
+                    i.IsGenericType &&
+                    i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
+
+            Services.AddTransient(serviceType, behaviorType);
+        }
 
         return this;
     }
