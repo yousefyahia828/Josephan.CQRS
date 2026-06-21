@@ -1,0 +1,6 @@
+@K6_API_LoadTest_HostAddress = http://localhost:5023
+
+GET {{K6_API_LoadTest_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
