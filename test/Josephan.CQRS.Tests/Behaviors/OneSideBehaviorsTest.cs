@@ -34,7 +34,7 @@ public sealed class QueryOnlyBehavior<TRequest, TResponse>
 public class OneSideBehaviorsTest
 {
     [Fact]
-    public async Task Command_Should_Pass_Through_CommandOnlyBehaviors_Only()
+    public async Task Command_Should_Pass_Through_CommandBehaviors_Only()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -65,7 +65,7 @@ public class OneSideBehaviorsTest
     }
 
     [Fact]
-    public async Task Query_Should_Pass_Through_QueryOnlyBehaviors_Only()
+    public async Task Query_Should_Pass_Through_QueryBehaviors_Only()
     {
         // Arrange
         var services = new ServiceCollection();
