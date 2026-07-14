@@ -87,14 +87,24 @@ internal static class DecoratorExtensions
     /// <exception cref="ArgumentException">
     /// Thrown when either type is not an open generic definition.
     /// </exception>
+    /// <param name="decoratedServiceTypes">
+    /// A set tracking which closed service types have already been decorated.
+    /// Callers should pass a set that persists across multiple registration
+    /// calls (e.g. multiple <c>AddCQRS</c> calls against the same
+    /// <see cref="IServiceCollection"/>) so that handlers registered by one
+    /// call are not re-wrapped by a later call, while handlers registered
+    /// later still get decorated exactly once.
+    /// </param>
     public static IServiceCollection DecorateOpenGeneric(
         this IServiceCollection services,
         Type openServiceType,
-        Type openDecoratorType)
+        Type openDecoratorType,
+        HashSet<Type> decoratedServiceTypes)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(openServiceType);
         ArgumentNullException.ThrowIfNull(openDecoratorType);
+        ArgumentNullException.ThrowIfNull(decoratedServiceTypes);
 
         if (!openServiceType.IsGenericTypeDefinition)
             throw new ArgumentException(
@@ -108,6 +118,7 @@ internal static class DecoratorExtensions
 
         var descriptors = services
             .Where(d => IsClosedFormOf(d.ServiceType, openServiceType))
+            .Where(d => !decoratedServiceTypes.Contains(d.ServiceType))
             .ToList();
 
         foreach (var descriptor in descriptors)
@@ -117,6 +128,8 @@ internal static class DecoratorExtensions
 
             services.Remove(descriptor);
             services.Add(BuildDecorated(descriptor, closedDecoratorType));
+
+            decoratedServiceTypes.Add(descriptor.ServiceType);
         }
 
         return services;

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Josephan.CQRS;
 
@@ -26,12 +27,26 @@ public sealed class CqrsBuilder(IServiceCollection services)
         typeof(INotificationHandler<>)
     ];
 
+
     /// <summary>
     /// Gets the underlying service collection used for registration.
     /// </summary>
     private IServiceCollection Services { get; } = services;
 
-    private bool _decorated = false;
+    /// <summary>
+    /// Tracks which closed handler service types have already been decorated,
+    /// keyed by the target <see cref="IServiceCollection"/>.
+    /// </summary>
+    /// <remarks>
+    /// This is intentionally keyed off the <see cref="IServiceCollection"/> instance
+    /// rather than stored as a field on <see cref="CqrsBuilder"/>. A new
+    /// <see cref="CqrsBuilder"/> is created every time <c>AddCQRS</c> is called
+    /// (e.g. once from an application-layer module registering behaviors and
+    /// again from an infrastructure-layer module registering handlers), so a
+    /// simple instance field would reset on every call and would not prevent
+    /// the same handler from being decorated more than once.
+    /// </remarks>
+    private static readonly ConditionalWeakTable<IServiceCollection, HashSet<Type>> _decoratedServiceTypesByCollection = new();
 
 
     /// <summary>
@@ -100,7 +115,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
     /// <summary>
     /// Registers a closed (non-open-generic) pipeline behavior
-    /// that applies to all requests and responses (open-generic registration via DI).
+    /// that applies to a specific request/response pair.
     /// </summary>
     /// <remarks>
     /// Use this overload for concrete behavior types or closed generic implementations.
@@ -129,7 +144,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
         if (behaviorType.IsGenericTypeDefinition)
         {
-            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), behaviorType));
         }
         else
         {
@@ -139,7 +155,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
                     i.IsGenericType &&
                     i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
 
-            Services.AddTransient(serviceType, behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(serviceType, behaviorType));
         }
 
         return this;
@@ -159,7 +176,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
     {
         EnsureGeneralPipelineBehavior(typeof(TBehavior));
 
-        Services.AddTransient<IPipelineBehavior<TRequest, TResponse>, TBehavior>();
+        Services.TryAddEnumerable(
+            ServiceDescriptor.Transient<IPipelineBehavior<TRequest, TResponse>, TBehavior>());
 
         return this;
     }
@@ -180,10 +198,10 @@ public sealed class CqrsBuilder(IServiceCollection services)
     {
         EnsureCommandPipelineBehavior(behaviorType);
 
-
         if (behaviorType.IsGenericTypeDefinition)
         {
-            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), behaviorType));
         }
         else
         {
@@ -193,7 +211,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
                     i.IsGenericType &&
                     i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
 
-            Services.AddTransient(serviceType, behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(serviceType, behaviorType));
         }
 
 
@@ -218,7 +237,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
         if (behaviorType.IsGenericTypeDefinition)
         {
-            Services.AddTransient(typeof(IPipelineBehavior<,>), behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), behaviorType));
         }
         else
         {
@@ -228,7 +248,8 @@ public sealed class CqrsBuilder(IServiceCollection services)
                     i.IsGenericType &&
                     i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
 
-            Services.AddTransient(serviceType, behaviorType);
+            Services.TryAddEnumerable(
+                ServiceDescriptor.Transient(serviceType, behaviorType));
         }
 
         return this;
@@ -236,24 +257,24 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
     internal void ApplyDecorators()
     {
-        if (_decorated)
-        {
-            return;
-        }
-
-        _decorated = true;
+        var decoratedServiceTypes = _decoratedServiceTypesByCollection.GetValue(
+            Services,
+            static _ => []);
 
         Services.DecorateOpenGeneric(
             typeof(IQueryHandler<,>),
-            typeof(QueryHandlerPipelineDecorator<,>));
+            typeof(QueryHandlerPipelineDecorator<,>),
+            decoratedServiceTypes);
 
         Services.DecorateOpenGeneric(
             typeof(ICommandHandler<>),
-            typeof(CommandHandlerPipelineDecorator<>));
+            typeof(CommandHandlerPipelineDecorator<>),
+            decoratedServiceTypes);
 
         Services.DecorateOpenGeneric(
             typeof(ICommandHandler<,>),
-            typeof(CommandHandlerPipelineDecorator<,>));
+            typeof(CommandHandlerPipelineDecorator<,>),
+            decoratedServiceTypes);
     }
 
     private static void EnsureGeneralPipelineBehavior(Type behaviorType)
