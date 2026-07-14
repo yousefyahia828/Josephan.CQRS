@@ -247,6 +247,32 @@ services.AddCQRS(options =>
     options.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
 });
 ```
+---
+
+## Calling `AddCQRS` from Multiple Layers/Modules
+
+It's safe to call `AddCQRS` more than once — for example, once from an Application layer module to register behaviors, and once from an Infrastructure layer module to register handlers:
+
+```csharp
+// Application layer
+services.AddCQRS(options =>
+{
+    options.AddBehavior(typeof(LoggingBehavior<,>));
+    options.AddCommandBehavior(typeof(AuditBehavior<,>));
+});
+
+// Infrastructure layer
+services.AddCQRS(options =>
+{
+    options.AddHandlersFromAssemblies(
+        typeof(ApplicationAssemblyMarker).Assembly,
+        typeof(InfrastructureAssemblyMarker).Assembly);
+});
+```
+
+Handlers, behaviors, and pipeline decoration are all idempotent — no duplicate registrations, no double-wrapped pipelines, no matter how many modules call `AddCQRS` or in what order.
+
+---
 
 ### Via External DI Registration
 
@@ -376,7 +402,7 @@ public class AuditUserCreationHandler : INotificationHandler<UserCreatedNotifica
 
 ### Publishing a Notification
 
-#### Sequential (default)
+### Sequential (default)
 
 Handlers are invoked one after another in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `BroadcastFailedException`.
 
@@ -394,7 +420,7 @@ public class UserService(ICommandSender sender, INotificationPublisher publisher
 }
 ```
 
-#### Parallel
+### Parallel
 
 All handlers are invoked concurrently. Exceptions from any handler are collected and rethrown as an `BroadcastFailedException`.
 
