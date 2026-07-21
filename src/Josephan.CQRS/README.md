@@ -4,20 +4,6 @@
 
 ---
 
-## Why Josephan.CQRS?
-
-| Metric | MediatR | Josephan.CQRS |
-|---|---:|---:|
-| Execution time (Command) | 191.2 µs | **111.1 µs** |
-| Execution time (Query) | 185.3 µs | **106.8 µs** |
-| Allocation (Command) | 605 B | **222 B** |
-| Allocation (Query) | 745 B | **218 B** |
-| Failure rate under load | 8.51% | **1.88%** |
-
-~42% faster. ~67% less memory. 4.5x more reliable under load. [See full benchmarks →](#benchmarks)
-
----
-
 ## Installation
 
 ```bash
@@ -458,33 +444,6 @@ app.MapPost("/users", async (INotificationPublisher publisher, ISender sender) =
     return Results.Ok(userId);
 });
 ```
----
-
-## Benchmarks
-
-### BenchmarkDotNet
-
-| Method | Mean | Error | StdDev | Median | Allocated |
-|---------------------------- |---------:|--------:|---------:|---------:|----------:|
-| SendMediatRCommand | 191.2 us | 5.78 us | 16.49 us | 188.0 us | 605 B |
-| SendMediatRQuery | 185.3 us | 6.82 us | 20.10 us | 177.8 us | 745 B |
-| SendCqrsCommand | 111.1 us | 2.16 us | 3.43 us | 110.9 us | 222 B |
-| SendCqrsCommandWithResponse | 109.3 us | 1.34 us | 1.26 us | 109.1 us | 244 B |
-| SendCqrsQuery | 106.8 us | 1.34 us | 1.26 us | 106.7 us | 218 B |
-
-### K6 Load Test (250 virtual users, 1 minute)
-
-| Method | Avg | Med | p(90) | p(95) | Failed | Req/s |
-|---------------------------- |---------:|---------:|---------:|---------:|--------------:|--------:|
-| MediatR | 5.29s | 5.45s | 7.52s | 7.74s | 8.51% (252) | 46.1 |
-| Josephan.CQRS | 5.48s | 5.05s | 7.01s | 7.11s | 1.88% (54) | 44.3 |
-
-### What drives the performance gains?
-
-- **Reduced pipeline overhead** — leaner execution path with fewer allocations per request
-- **Cached delegate execution** — handler delegates are resolved and cached on first use
-- **Simplified behavior resolution** — no unnecessary reflection on hot paths
-
 ---
 
 ## License
