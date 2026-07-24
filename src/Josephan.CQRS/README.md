@@ -446,6 +446,69 @@ app.MapPost("/users", async (INotificationPublisher publisher, ISender sender) =
 ```
 ---
 
+# Performance
+
+Josephan.CQRS is designed to minimize dispatch overhead while keeping allocations low.
+
+## Dispatch Benchmarks (BenchmarkDotNet)
+
+The following benchmarks measure **mediator dispatch only**. They do **not** include ASP.NET Core, database access, JSON serialization, or any other application overhead.
+
+| Method | Mean | Allocated |
+|--------|------:|----------:|
+| MediatR Command | 239.2 μs | 605 B |
+| MediatR Query | 226.4 μs | 745 B |
+| Josephan.CQRS Command | **226.4 μs** | **223 B** |
+| Josephan.CQRS Command\<TResponse\> | 236.0 μs | 245 B |
+| Josephan.CQRS Query | 227.3 μs | **218 B** |
+
+### Summary
+
+- 🚀 Comparable or slightly faster dispatch performance.
+- 🧠 Up to **71% fewer allocations** than MediatR.
+- ♻️ Lower allocations reduce GC pressure, which can help improve latency consistency under sustained workloads.
+
+> **Note**
+> Benchmark results were collected using BenchmarkDotNet in Release mode. Actual results may vary depending on hardware, .NET runtime version, and application configuration.
+
+---
+
+## End-to-End API Load Test (k6)
+
+To evaluate real-world performance, both libraries were tested in the same ASP.NET Core API using identical endpoints and business logic.
+
+### 250 Virtual Users
+
+| Metric | MediatR | Josephan.CQRS |
+|--------|---------:|--------------:|
+| Requests | 2,592 | **2,885** |
+| Throughput | 41.3 req/s | **44.9 req/s** |
+| Average Latency | 5.90 s | **5.41 s** |
+| P95 Latency | 9.25 s | **8.28 s** |
+| Failed Requests | 4.89% | **4.64%** |
+
+### 500 Virtual Users
+
+| Metric | MediatR | Josephan.CQRS |
+|--------|---------:|--------------:|
+| Requests | 3,184 | 3,159 |
+| Throughput | 46.56 req/s | **46.80 req/s** |
+| Average Latency | 10.21 s | **10.09 s** |
+| P95 Latency | 17.12 s | **14.94 s** |
+| Failed Requests | 11.99% | **6.86%** |
+
+### Observations
+
+The dispatch benchmarks show that Josephan.CQRS performs mediator dispatch with significantly fewer allocations while maintaining comparable execution times.
+
+In the end-to-end API load tests, Josephan.CQRS demonstrated:
+- Lower average and tail latency.
+- Fewer failed requests under load.
+- Comparable or slightly higher throughput.
+
+While overall API performance depends on many factors—including database access, network I/O, and business logic—the lower allocation profile observed in the dispatch benchmarks is consistent with the improved behavior seen during sustained load testing.
+
+
 ## License
 
 MIT © [Yousef Yahia](https://github.com/yousefyahia828)
