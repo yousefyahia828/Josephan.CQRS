@@ -18,7 +18,7 @@ public sealed class CqrsProfilingBehavior<TRequest, TResponse>
 
         stopwatch.Stop();
 
-        Console.WriteLine($"CQRS Profiling Behavior: Request {typeof(TRequest).Name} took {stopwatch.Elapsed.TotalMilliseconds}ms to execute.");
+        //Console.WriteLine($"CQRS Profiling Behavior: Request {typeof(TRequest).Name} took {stopwatch.Elapsed.TotalMilliseconds}ms to execute.");
 
         return executed;
     }

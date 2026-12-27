@@ -1,4 +1,4 @@
-﻿using K6_API_LoadTest.Entities;
+using K6_API_LoadTest.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace K6_API_LoadTest.Database;
@@ -15,6 +15,8 @@ public sealed class ApplicationDbContext(
 
         modelBuilder.Entity<User>(builder =>
         {
+            builder.ToTable("users");
+
             builder.Property(x => x.Email).HasMaxLength(256).IsRequired();
             builder.Property(x => x.PasswordHash).HasMaxLength(200).IsRequired();
 

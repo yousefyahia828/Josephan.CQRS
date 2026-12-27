@@ -10,14 +10,8 @@ using System.Reflection;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-{
-    // For MS Sql Server
-    //options.UseSqlServer(builder.Configuration.GetConnectionString("Database"));
-
-    // For Postgres
     options.UseNpgsql(builder.Configuration.GetConnectionString("Database"))
-           .UseSnakeCaseNamingConvention();
-});
+           .UseSnakeCaseNamingConvention());
 
 Assembly assembly = Assembly.GetExecutingAssembly();
 
@@ -39,23 +33,11 @@ builder.Services.AddScoped<IJwtProvider, JwtProvider>();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("ApplyMigrations"))
 {
-    var scope = app.Services.CreateScope();
+    await using var scope = app.Services.CreateAsyncScope();
 
-    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-    var exists = await context.Database.SqlQueryRaw<int>(
-        "SELECT 1 FROM pg_database WHERE datname = 'load_test_db'")
-        .AnyAsync();
-
-    if (!exists)
-    {
-        context.Database.ExecuteSqlRaw(
-           "CREATE DATABASE load_test_db");
-    }
-
-    context.Database.Migrate();
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
 }
 
 app.UseHttpsRedirection();

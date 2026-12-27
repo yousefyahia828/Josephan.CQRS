@@ -18,7 +18,7 @@ public sealed class MediatRProfilingBehavior<TRequest, TResponse>
 
         stopwatch.Stop();
 
-        Console.WriteLine($"MediatR Profiling Behavior: Request {typeof(TRequest).Name} took {stopwatch.Elapsed.TotalMilliseconds}ms to execute.");
+        //Console.WriteLine($"MediatR Profiling Behavior: Request {typeof(TRequest).Name} took {stopwatch.Elapsed.TotalMilliseconds}ms to execute.");
 
         return executed;
     }
