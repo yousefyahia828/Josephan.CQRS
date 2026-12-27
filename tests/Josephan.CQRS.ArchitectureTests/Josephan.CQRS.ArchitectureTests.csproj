@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.AspNetCore\Josephan.CQRS.Idempotency.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.SqlServer\Josephan.CQRS.Idempotency.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.PostgreSql\Josephan.CQRS.Idempotency.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.UnitOfWork.EntityFrameworkCore\Josephan.CQRS.UnitOfWork.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency\Josephan.CQRS.Idempotency.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.UnitOfWork\Josephan.CQRS.UnitOfWork.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS\Josephan.CQRS.csproj" />
+  </ItemGroup>
+
+</Project>

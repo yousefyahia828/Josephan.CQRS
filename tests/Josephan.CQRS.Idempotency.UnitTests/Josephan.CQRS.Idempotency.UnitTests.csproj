@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="System.Net.Http" />
+    <PackageReference Include="System.Text.RegularExpressions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency\Josephan.CQRS.Idempotency.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.AspNetCore\Josephan.CQRS.Idempotency.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.Testing\Josephan.CQRS.Idempotency.Testing.csproj" />
+  </ItemGroup>
+</Project>
