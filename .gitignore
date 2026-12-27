@@ -363,5 +363,3 @@ MigrationBackup/
 FodyWeavers.xsd
 
 .idea/
-.patch-backup/
-local-packages/
