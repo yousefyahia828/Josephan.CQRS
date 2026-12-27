@@ -34,7 +34,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
     private IServiceCollection Services { get; } = services;
 
     /// <summary>
-    /// Tracks which closed handler service types have already been decorated,
+    /// Tracks which registrations are already decorators,
     /// keyed by the target <see cref="IServiceCollection"/>.
     /// </summary>
     /// <remarks>
@@ -46,7 +46,7 @@ public sealed class CqrsBuilder(IServiceCollection services)
     /// simple instance field would reset on every call and would not prevent
     /// the same handler from being decorated more than once.
     /// </remarks>
-    private static readonly ConditionalWeakTable<IServiceCollection, HashSet<Type>> _decoratedServiceTypesByCollection = new();
+    private static readonly ConditionalWeakTable<IServiceCollection, HashSet<ServiceDescriptor>> _decoratorsByCollection = new();
 
 
     /// <summary>
@@ -257,24 +257,24 @@ public sealed class CqrsBuilder(IServiceCollection services)
 
     internal void ApplyDecorators()
     {
-        var decoratedServiceTypes = _decoratedServiceTypesByCollection.GetValue(
+        var decorators = _decoratorsByCollection.GetValue(
             Services,
             static _ => []);
 
         Services.DecorateOpenGeneric(
             typeof(IQueryHandler<,>),
             typeof(QueryHandlerPipelineDecorator<,>),
-            decoratedServiceTypes);
+            decorators);
 
         Services.DecorateOpenGeneric(
             typeof(ICommandHandler<>),
             typeof(CommandHandlerPipelineDecorator<>),
-            decoratedServiceTypes);
+            decorators);
 
         Services.DecorateOpenGeneric(
             typeof(ICommandHandler<,>),
             typeof(CommandHandlerPipelineDecorator<,>),
-            decoratedServiceTypes);
+            decorators);
     }
 
     private static void EnsureGeneralPipelineBehavior(Type behaviorType)
