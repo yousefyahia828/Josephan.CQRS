@@ -1,15 +1,40 @@
 <Solution>
   <Folder Name="/Benchmarks/">
+    <File Path="benchmark/Directory.Build.props" />
     <Project Path="benchmark/DotNetBenchmark/DotNetBenchmarks.csproj" />
     <Project Path="benchmark/K6 API LoadTest/K6 API LoadTest.csproj" />
   </Folder>
+  <Folder Name="/compose/">
+    <File Path="compose.yaml" />
+  </Folder>
+  <Folder Name="/samples/">
+    <File Path="samples/Directory.Build.props" />
+    <Project Path="samples/Josephan.CQRS.Sample.Api/Josephan.CQRS.Sample.Api.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
+    <File Path="src/Directory.Build.props" />
+    <Project Path="src/Josephan.CQRS.Idempotency.AspNetCore/Josephan.CQRS.Idempotency.AspNetCore.csproj" />
+    <Project Path="src/Josephan.CQRS.Idempotency.PostgreSql/Josephan.CQRS.Idempotency.PostgreSql.csproj" />
+    <Project Path="src/Josephan.CQRS.Idempotency.SqlServer/Josephan.CQRS.Idempotency.SqlServer.csproj" />
+    <Project Path="src/Josephan.CQRS.Idempotency.Testing/Josephan.CQRS.Idempotency.Testing.csproj" />
+    <Project Path="src/Josephan.CQRS.Idempotency/Josephan.CQRS.Idempotency.csproj" />
+    <Project Path="src/Josephan.CQRS.UnitOfWork.EntityFrameworkCore/Josephan.CQRS.UnitOfWork.EntityFrameworkCore.csproj" />
+    <Project Path="src/Josephan.CQRS.UnitOfWork/Josephan.CQRS.UnitOfWork.csproj" Id="eeda7055-77c7-4414-a60f-7115dbc4ce6c" />
     <Project Path="src/Josephan.CQRS/Josephan.CQRS.csproj" />
   </Folder>
-  <Folder Name="/test/">
-    <Project Path="test/Josephan.CQRS.Tests/Josephan.CQRS.Tests.csproj" />
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Josephan.CQRS.ArchitectureTests/Josephan.CQRS.ArchitectureTests.csproj" Id="c75dd0d6-c7d5-485d-bbb3-a8a8da84f1e7" />
+    <Project Path="tests/Josephan.CQRS.Idempotency.PostgreSql.IntegrationTests/Josephan.CQRS.Idempotency.PostgreSql.IntegrationTests.csproj" />
+    <Project Path="tests/Josephan.CQRS.Idempotency.SqlServer.IntegrationTests/Josephan.CQRS.Idempotency.SqlServer.IntegrationTests.csproj" />
+    <Project Path="tests/Josephan.CQRS.Idempotency.UnitTests/Josephan.CQRS.Idempotency.UnitTests.csproj" />
+    <Project Path="tests/Josephan.CQRS.UnitOfWork.UnitTests/Josephan.CQRS.UnitOfWork.UnitTests.csproj" />
+    <Project Path="tests/Josephan.CQRS.UnitTests/Josephan.CQRS.UnitTests.csproj" />
   </Folder>
 </Solution>
