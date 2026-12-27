@@ -58,17 +58,10 @@ internal sealed class CommandSender(IServiceProvider serviceProvider) : ICommand
                   CancellationToken,
                   Task<TResponse>>)cached;
 
-        var task = invoker(
+        return invoker(
             serviceProvider,
             command,
             ct);
-
-        return task.IsCompletedSuccessfully
-            ? task
-            : Awaited(task);
-
-        static async Task<TResponse> Awaited(Task<TResponse> t)
-            => await t;
     }
 
     private static Func<IServiceProvider, object, CancellationToken, Task>
