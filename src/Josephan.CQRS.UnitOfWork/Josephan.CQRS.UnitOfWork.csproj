@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Josephan.CQRS.UnitOfWork</PackageId>
+    <Version>1.0.0-preview.1</Version>
+    <Description>Unit of work pipeline behavior for Josephan.CQRS commands, with transaction participation and end-of-transaction callbacks.</Description>
+    <PackageTags>cqrs;unit-of-work;transaction;josephan</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\Josephan.CQRS\Josephan.CQRS.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
