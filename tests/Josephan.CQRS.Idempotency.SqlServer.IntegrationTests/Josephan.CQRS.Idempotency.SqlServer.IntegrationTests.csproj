@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.SqlServer\Josephan.CQRS.Idempotency.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.UnitOfWork.EntityFrameworkCore\Josephan.CQRS.UnitOfWork.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.Testing\Josephan.CQRS.Idempotency.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

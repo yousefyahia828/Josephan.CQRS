@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.AspNetCore\Josephan.CQRS.Idempotency.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.PostgreSql\Josephan.CQRS.Idempotency.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.UnitOfWork.EntityFrameworkCore\Josephan.CQRS.UnitOfWork.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+</Project>

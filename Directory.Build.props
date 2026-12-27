@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
+	  <!-- IDE0130: namespace does not match folder structure -->
+    <NoWarn>$(NoWarn);IDE0130</NoWarn>
+  </PropertyGroup>
+</Project>

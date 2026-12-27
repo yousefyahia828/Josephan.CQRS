@@ -37,12 +37,7 @@ internal sealed class QuerySender(IServiceProvider serviceProvider) : IQuerySend
 
         var task = invoker(serviceProvider, query, ct);
 
-        return task.IsCompletedSuccessfully ?
-            task :
-            Awaited(task);
-
-        static async Task<TResponse> Awaited(Task<TResponse> t)
-            => await t;
+        return task;
     }
 
     private static Func<IServiceProvider, IQuery<TResponse>, CancellationToken, Task<TResponse>>

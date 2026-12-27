@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Josephan.CQRS.Idempotency.SqlServer</PackageId>
+    <Version>1.0.0-preview.1</Version>
+    <Description>SQL Server store for Josephan.CQRS.Idempotency that completes keys inside the business transaction.</Description>
+    <PackageTags>cqrs;idempotency;sqlserver;josephan</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Josephan.CQRS.Idempotency\Josephan.CQRS.Idempotency.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

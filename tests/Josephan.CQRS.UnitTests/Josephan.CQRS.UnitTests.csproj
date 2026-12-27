@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS\Josephan.CQRS.csproj" />
+  </ItemGroup>
+
+</Project>

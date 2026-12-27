@@ -1,32 +1,22 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
-	<TargetFramework>net8.0</TargetFramework>
-	<ImplicitUsings>enable</ImplicitUsings>
-	<Nullable>enable</Nullable>
-	<NoWarn>IDE0130</NoWarn>
 
 	<PackageId>Josephan.CQRS</PackageId>
-	<Version>3.0.5</Version>
-	<Authors>Yousef Yahia</Authors>
+	<Version>3.0.6</Version>
 
 	<Description>
 		A lightweight, high-performance CQRS library for .NET — built for speed, low allocation, and a flexible pipeline behavior system that supports open-generic and closed-generic behaviors.
 	</Description>
 
 	<PackageTags>cqs;cqrs;mediator;dotnet;pipeline;josephan;result;error;commands;queries;notifications</PackageTags>
-	<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
 
-	<GenerateDocumentationFile>true</GenerateDocumentationFile>
 
-	<DebugType>none</DebugType>
-	<DebugSymbols>false</DebugSymbols>
-	<IncludeSymbols>false</IncludeSymbols>
 </PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 	</ItemGroup>
 
 	<ItemGroup>

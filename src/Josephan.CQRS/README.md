@@ -223,9 +223,6 @@ services.AddCQRS(options =>
     // Closed-generic — applies to one specific request
     options.AddBehavior<DummyQuery, string, ShortCircuitBehavior>();
 
-    // Or Simply (Fixed Bug In Previos Versions)
-    options.AddBehavior<ShortCircuitBehavior>()
-
     // Command-only
     options.AddCommandBehavior(typeof(AuditBehavior<,>));
 
@@ -233,32 +230,6 @@ services.AddCQRS(options =>
     options.AddQueryBehavior(typeof(QueryCachingBehavior<,>));
 });
 ```
----
-
-## Calling `AddCQRS` from Multiple Layers/Modules
-
-It's safe to call `AddCQRS` more than once — for example, once from an Application layer module to register behaviors, and once from an Infrastructure layer module to register handlers:
-
-```csharp
-// Application layer
-services.AddCQRS(options =>
-{
-    options.AddBehavior(typeof(LoggingBehavior<,>));
-    options.AddCommandBehavior(typeof(AuditBehavior<,>));
-});
-
-// Infrastructure layer
-services.AddCQRS(options =>
-{
-    options.AddHandlersFromAssemblies(
-        typeof(ApplicationAssemblyMarker).Assembly,
-        typeof(InfrastructureAssemblyMarker).Assembly);
-});
-```
-
-Handlers, behaviors, and pipeline decoration are all idempotent — no duplicate registrations, no double-wrapped pipelines, no matter how many modules call `AddCQRS` or in what order.
-
----
 
 ### Via External DI Registration
 
@@ -388,7 +359,7 @@ public class AuditUserCreationHandler : INotificationHandler<UserCreatedNotifica
 
 ### Publishing a Notification
 
-### Sequential (default)
+#### Sequential (default)
 
 Handlers are invoked one after another in registration order. All handlers run even if one throws — exceptions are collected and rethrown as an `BroadcastFailedException`.
 
@@ -406,7 +377,7 @@ public class UserService(ICommandSender sender, INotificationPublisher publisher
 }
 ```
 
-### Parallel
+#### Parallel
 
 All handlers are invoked concurrently. Exceptions from any handler are collected and rethrown as an `BroadcastFailedException`.
 
@@ -452,62 +423,37 @@ Josephan.CQRS is designed to minimize dispatch overhead while keeping allocation
 
 ## Dispatch Benchmarks (BenchmarkDotNet)
 
-The following benchmarks measure **mediator dispatch only**. They do **not** include ASP.NET Core, database access, JSON serialization, or any other application overhead.
+Dispatch only, with one pipeline behavior and empty handlers, against MediatR 14.1.0 on .NET 10. No web server or database.
 
 | Method | Mean | Allocated |
 |--------|------:|----------:|
-| MediatR Command | 239.2 μs | 605 B |
-| MediatR Query | 226.4 μs | 745 B |
-| Josephan.CQRS Command | **226.4 μs** | **223 B** |
-| Josephan.CQRS Command\<TResponse\> | 236.0 μs | 245 B |
-| Josephan.CQRS Query | 227.3 μs | **218 B** |
+| MediatR Command | 207.4 ns | 432 B |
+| MediatR Query | 210.0 ns | 576 B |
+| Josephan.CQRS Command | **108.5 ns** | **64 B** |
+| Josephan.CQRS Command\<TResponse\> | **108.2 ns** | **64 B** |
+| Josephan.CQRS Query | **117.0 ns** | **64 B** |
 
-### Summary
-
-- 🚀 Comparable or slightly faster dispatch performance.
-- 🧠 Up to **71% fewer allocations** than MediatR.
-- ♻️ Lower allocations reduce GC pressure, which can help improve latency consistency under sustained workloads.
-
-> **Note**
-> Benchmark results were collected using BenchmarkDotNet in Release mode. Actual results may vary depending on hardware, .NET runtime version, and application configuration.
+Measured on an Intel Core i7-8850H @ 2.60GHz (6 cores, 12 threads) with 32 GB RAM. Results depend on hardware and runtime. In a real application, database and network time are far larger than dispatch time.
 
 ---
 
-## End-to-End API Load Test (k6)
+## Add-on packages
 
-To evaluate real-world performance, both libraries were tested in the same ASP.NET Core API using identical endpoints and business logic.
+- [`Josephan.CQRS.UnitOfWork`](https://www.nuget.org/packages/Josephan.CQRS.UnitOfWork)
+- [`Josephan.CQRS.UnitOfWork.EntityFrameworkCore`](https://www.nuget.org/packages/Josephan.CQRS.UnitOfWork.EntityFrameworkCore)
+- [`Josephan.CQRS.Idempotency`](https://www.nuget.org/packages/Josephan.CQRS.Idempotency)
+- [`Josephan.CQRS.Idempotency.PostgreSql`](https://www.nuget.org/packages/Josephan.CQRS.Idempotency.PostgreSql)
+- [`Josephan.CQRS.Idempotency.SqlServer`](https://www.nuget.org/packages/Josephan.CQRS.Idempotency.SqlServer)
+- [`Josephan.CQRS.Idempotency.AspNetCore`](https://www.nuget.org/packages/Josephan.CQRS.Idempotency.AspNetCore)
 
-### 250 Virtual Users
+## Release notes
 
-| Metric | MediatR | Josephan.CQRS |
-|--------|---------:|--------------:|
-| Requests | 2,592 | **2,885** |
-| Throughput | 41.3 req/s | **44.9 req/s** |
-| Average Latency | 5.90 s | **5.41 s** |
-| P95 Latency | 9.25 s | **8.28 s** |
-| Failed Requests | 4.89% | **4.64%** |
+### 3.0.6
 
-### 500 Virtual Users
+- Calling `AddCQRS` more than once for the same assembly no longer drops pipeline behaviors.
+- Senders return the handler's task directly.
 
-| Metric | MediatR | Josephan.CQRS |
-|--------|---------:|--------------:|
-| Requests | 3,184 | 3,159 |
-| Throughput | 46.56 req/s | **46.80 req/s** |
-| Average Latency | 10.21 s | **10.09 s** |
-| P95 Latency | 17.12 s | **14.94 s** |
-| Failed Requests | 11.99% | **6.86%** |
-
-### Observations
-
-The dispatch benchmarks show that Josephan.CQRS performs mediator dispatch with significantly fewer allocations while maintaining comparable execution times.
-
-In the end-to-end API load tests, Josephan.CQRS demonstrated:
-- Lower average and tail latency.
-- Fewer failed requests under load.
-- Comparable or slightly higher throughput.
-
-While overall API performance depends on many factors—including database access, network I/O, and business logic—the lower allocation profile observed in the dispatch benchmarks is consistent with the improved behavior seen during sustained load testing.
-
+---
 
 ## License
 

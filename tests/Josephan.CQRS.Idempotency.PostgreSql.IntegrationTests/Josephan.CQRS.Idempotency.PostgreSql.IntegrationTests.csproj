@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.PostgreSql\Josephan.CQRS.Idempotency.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.UnitOfWork.EntityFrameworkCore\Josephan.CQRS.UnitOfWork.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Josephan.CQRS.Idempotency.Testing\Josephan.CQRS.Idempotency.Testing.csproj" />
+  </ItemGroup>
+
+
+</Project>
