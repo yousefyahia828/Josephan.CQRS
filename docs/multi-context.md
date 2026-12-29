@@ -1,30 +1,47 @@
 # Multiple DbContext support
 
-Status: accepted for implementation, targeting `1.0.0-preview.3`. The core package `Josephan.CQRS` does not change. API names are provisional.
+Status: implemented, targeting `1.0.0-preview.3`. The core package `Josephan.CQRS` did not change.
 
 ## Goal
 
-An application can use several `DbContext` types, in one database or many, with one provider or several. Single-context applications keep working without changes.
+An application can use several `DbContext` types, in one database or many, with one provider or several.
 
 ## Registration
 
-One registration style, one call per context:
+One call per context. The unit of work and idempotency behaviors are added for you.
 
 ```csharp
+services.AddDbContext<OrdersDbContext>(o => o.UseNpgsql(ordersConnection));
+services.AddDbContext<BillingDbContext>(o => o.UseSqlServer(billingConnection));
+
 services.AddEntityFrameworkUnitOfWork<OrdersDbContext>(u => u
     .ForCommandsInNamespace("Shop.Modules.Orders")
-    .UsePostgresIdempotency(ordersDataSource));   // not implemented yet
+    .UsePostgresIdempotency(ordersConnection));
+
+services.AddEntityFrameworkUnitOfWork<BillingDbContext>(u => u
+    .ForCommandsInNamespace("Shop.Modules.Billing")
+    .UseSqlServerIdempotency(billingConnection));
 ```
 
-With one context the callback is optional. Without Entity Framework Core, register a keyed `IUnitOfWork` and call `AddUnitOfWork(key, ...)`.
+With one context, no selector is needed:
 
-## Packages
+```csharp
+services.AddEntityFrameworkUnitOfWork<AppDbContext>();
+```
 
-| Package | Adds |
-| --- | --- |
-| `UnitOfWork` | `AddUnitOfWork`, `UnitOfWorkBuilder`, selectors, command map |
-| `UnitOfWork.EntityFrameworkCore` | `AddEntityFrameworkUnitOfWork<TContext>` |
-| `Idempotency.PostgreSql` / `SqlServer` | `UsePostgresIdempotency` / `UseSqlServerIdempotency` on the builder |
+Without Entity Framework Core, register a keyed `IUnitOfWork` and call `AddUnitOfWork(key, ...)`.
+
+## Global idempotency settings and fallback store
+
+```csharp
+services.AddIdempotency(i =>
+{
+    i.Options.Retention = TimeSpan.FromDays(7);
+    i.UseInMemory(); // optional, single server only
+});
+```
+
+`AddIdempotency` is optional. Its store takes the commands that have no context store. In-memory is never chosen unless you write it.
 
 ## Selectors
 
@@ -34,52 +51,29 @@ With one context the callback is optional. Without Entity Framework Core, regist
 | `ForCommandsInNamespace(name)` | the namespace and its children, on whole segments |
 | `ForCommandsAssignableTo<TMarker>()` | commands implementing the marker |
 
-Several selectors on one context are combined with OR. There is no public custom predicate for now.
+Several selectors on one context are combined with OR.
 
-## Resolving the context
+## Rules
 
-- Each context registers `IUnitOfWork` as a keyed service. The key is `typeof(TContext)`.
-- The command map applies the selectors the first time a command type is seen and caches the key. It does not depend on host startup, so console applications behave the same.
 - With one context and no selector, it takes every command.
-- With several contexts, or once a selector is used, a command that matches nothing or matches twice throws. It never falls back to another context.
-- Under a host, startup checks every command that has a registered handler and lists the mapping in the log.
-
-## Transactions
-
+- With several contexts, a command that matches nothing or matches twice throws.
 - Every command is transactional unless marked `[NoTransaction]`.
-- An idempotent command cannot be `[NoTransaction]`, and its context needs a store.
-
-## Pipeline order
-
-The persistence behaviors are inserted before all other pipeline behaviors: unit of work, then idempotency. Call order does not matter and repeated calls add nothing twice. The application's own behaviors, including validation and logging, run inside the transaction.
+- A `[NoTransaction]` idempotent command uses the fallback store.
+- The persistence behaviors run before the application's own behaviors, so validation runs inside the transaction.
 
 ## Nested commands
 
-- Same context: the inner command joins. A failure marks that context's transaction rollback-only.
-- Different context: rejected before the inner command runs, also from a new DI scope.
-- A `[NoTransaction]` command does not clear the current context.
+- Same context: the inner command joins the transaction. If it fails, the whole unit of work rolls back.
+- Different context: rejected before the inner command runs.
+- There is no atomicity across contexts. Use events with an outbox.
 
-There is no atomicity across contexts. Use events with an outbox.
+## Startup checks
 
-## Idempotency
+Under a host, an idempotent command without a store fails startup.
 
-- Store, transaction accessor and cleanup are registered per context key.
-- The key is written in the command's transaction, so the store must use the context's database.
-- Lease and retention have global defaults.
+## Known limits
 
-## Compatibility
-
-The packages are in preview, so old registration methods are removed rather than kept. `AddUnitOfWorkBehavior` goes away together with the new idempotency registration.
-
-## Implementation order
-
-1. `UnitOfWork`: builder, selectors, command map, keyed resolution, nested command rules.
-2. `UnitOfWork.EntityFrameworkCore`: `AddEntityFrameworkUnitOfWork<TContext>`.
-3. `Idempotency`: per-context store, then PostgreSQL and SQL Server.
-4. Startup checks, mapping log, READMEs and a modular monolith sample.
-
-Each step is its own pull request and keeps single-context applications working.
-
-## Open question
-
-Can startup reliably check that a store and its context use the same database?
+- With neither `AddIdempotency` nor a context store, an idempotent command runs every time without an error.
+- Nothing checks that a context's store uses the same database as the context. Using another database breaks the guarantee.
+- Without a host, registration mistakes appear when the command runs.
+- The provider methods on `AddIdempotency` (`UsePostgres`, `UseSqlServer`) need an unkeyed `IDbTransactionAccessor`, which the EF Core registration does not provide.
