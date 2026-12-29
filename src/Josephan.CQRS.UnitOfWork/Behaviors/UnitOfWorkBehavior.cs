@@ -28,6 +28,11 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>
         RequestHandlerDelegate<TRequest, TResponse> next,
         CancellationToken cancellationToken)
     {
+        if (typeof(TRequest).IsDefined(typeof(NoTransactionAttribute), inherit: false))
+        {
+            return await next(request, cancellationToken);
+        }
+
         var transaction =
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
 

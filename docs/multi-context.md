@@ -1,6 +1,6 @@
 # Multiple DbContext support
 
-Status: draft, targeting `1.0.0-preview.3`. The core package `Josephan.CQRS` does not change. All API names are provisional.
+Status: accepted for implementation, targeting `1.0.0-preview.3`. The core package `Josephan.CQRS` does not change. API names are provisional.
 
 ## Goal
 
@@ -16,47 +16,71 @@ services.AddCqrsPersistence<OrdersDbContext>(p => p
     .UsePostgresIdempotency(ordersDataSource));
 ```
 
-Selectors: `ForCommandsInAssembly`, `ForCommandsInNamespace` (includes child namespaces, matches whole segments) and `ForCommandsAssignableTo<TMarker>`.
+## Packages
 
-## Rules
+| Package | Adds |
+| --- | --- |
+| `UnitOfWork` | `PersistenceBuilder` (service collection and context key only), selectors, command map |
+| `UnitOfWork.EntityFrameworkCore` | `AddCqrsPersistence<TContext>` |
+| `Idempotency.PostgreSql` / `SqlServer` | `UsePostgresIdempotency` / `UseSqlServerIdempotency` on the builder |
 
-1. Each transactional command belongs to exactly one context.
-2. With one context and no selector, it takes every command.
-3. With several contexts, or once a selector is used, a command that matches nothing or matches twice fails startup.
-4. Every command is transactional unless marked `[NoTransaction]`.
-5. An idempotent command cannot be `[NoTransaction]`, and its context needs a store. Both fail startup.
-6. Startup logs which context each command uses.
+No new package and no new package dependency.
+
+## Selectors
+
+| Method | Matches |
+| --- | --- |
+| `ForCommandsInAssembly(assembly)` | commands declared in the assembly |
+| `ForCommandsInNamespace(name)` | the namespace and its children, on whole segments |
+| `ForCommandsAssignableTo<TMarker>()` | commands implementing the marker |
+
+Several selectors on one context are combined with OR. There is no public custom predicate for now.
+
+## Resolving the context
+
+- Each context registers `IUnitOfWork` as a keyed service. The key is `typeof(TContext)`.
+- The command map applies the selectors the first time a command type is seen and caches the key. It does not depend on host startup, so console applications behave the same.
+- With one context and no selector, it takes every command.
+- With several contexts, or once a selector is used, a command that matches nothing or matches twice throws. It never falls back to another context.
+- Under a host, startup checks every command that has a registered handler and lists the mapping in the log.
+- Without `AddCqrsPersistence`, the behavior resolves the unkeyed `IUnitOfWork`, as today.
+
+## Transactions
+
+- Every command is transactional unless marked `[NoTransaction]`.
+- An idempotent command cannot be `[NoTransaction]`, and its context needs a store.
 
 ## Pipeline order
 
-The persistence behaviors are inserted before all other pipeline behaviors: unit of work first, then idempotency. The call order of `AddCQRS` and `AddCqrsPersistence` does not matter, and repeated calls add nothing twice.
-
-Consequence: the application's own behaviors, including validation and logging, run inside the transaction.
+The persistence behaviors are inserted before all other pipeline behaviors: unit of work, then idempotency. Call order does not matter and repeated calls add nothing twice. The application's own behaviors, including validation and logging, run inside the transaction.
 
 ## Nested commands
 
-- Same context: the inner command joins the transaction. A failure marks it rollback-only.
-- Different context: rejected before the inner command runs, also when it is sent from a new DI scope.
-- A `[NoTransaction]` command does not clear the current context, so it cannot be used to get around the rule.
+- Same context: the inner command joins. A failure marks that context's transaction rollback-only.
+- Different context: rejected before the inner command runs, also from a new DI scope.
+- A `[NoTransaction]` command does not clear the current context.
 
 There is no atomicity across contexts. Use events with an outbox.
 
 ## Idempotency
 
-- Each context has its own store, table and cleanup. The key is written in the command's transaction.
+- Store, transaction accessor and cleanup are registered per context key.
+- The key is written in the command's transaction, so the store must use the context's database.
 - Lease and retention have global defaults.
-- The store must use the same database as its context.
 
 ## Compatibility
 
-`AddEntityFrameworkUnitOfWork`, `AddIdempotency` and the behavior methods keep working for one context until at least `1.0.0`. Mixing them with `AddCqrsPersistence` fails startup.
+The current registration methods keep working for one context until at least `1.0.0`. Mixing them with `AddCqrsPersistence` fails startup.
 
-## Verified by spike
+## Implementation order
 
-Behavior order from outside the core, and isolation between two PostgreSQL databases with the real `UnitOfWorkBehavior`. The spike used a stand-in router and unit of work.
+1. `UnitOfWork`: builder, selectors, command map, keyed resolution, nested command rules.
+2. `UnitOfWork.EntityFrameworkCore`: `AddCqrsPersistence<TContext>`.
+3. `Idempotency`: per-context store, then PostgreSQL and SQL Server.
+4. Startup checks, mapping log, READMEs and a modular monolith sample.
 
-## Open questions
+Each step is its own pull request and keeps single-context applications working.
 
-- Can startup reliably check that a store and its context use the same database?
-- What changes in `IUnitOfWork` for custom implementations?
-- Where does `AddCqrsPersistence` live, so that unit of work does not depend on idempotency?
+## Open question
+
+Can startup reliably check that a store and its context use the same database?
