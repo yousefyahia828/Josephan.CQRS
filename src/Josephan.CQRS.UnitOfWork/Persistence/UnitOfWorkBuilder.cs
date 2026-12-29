@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Josephan.CQRS.UnitOfWork;
 
 /// <summary>
-/// Configures which commands belong to one persistence context.
+/// Configures which commands belong to one database context.
 /// </summary>
-public sealed class PersistenceBuilder
+public sealed class UnitOfWorkBuilder
 {
     private readonly CommandContextMap _map;
 
-    internal PersistenceBuilder(IServiceCollection services, object contextKey, CommandContextMap map)
+    internal UnitOfWorkBuilder(IServiceCollection services, object contextKey, CommandContextMap map)
     {
         Services = services;
         ContextKey = contextKey;
@@ -26,7 +26,7 @@ public sealed class PersistenceBuilder
     /// <summary>Takes the commands declared in the assembly.</summary>
     /// <param name="assembly">The assembly of the commands.</param>
     /// <returns>The same builder.</returns>
-    public PersistenceBuilder ForCommandsInAssembly(Assembly assembly)
+    public UnitOfWorkBuilder ForCommandsInAssembly(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
@@ -36,7 +36,7 @@ public sealed class PersistenceBuilder
     /// <summary>Takes the commands in the namespace and its child namespaces.</summary>
     /// <param name="name">The full namespace.</param>
     /// <returns>The same builder.</returns>
-    public PersistenceBuilder ForCommandsInNamespace(string name)
+    public UnitOfWorkBuilder ForCommandsInNamespace(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -48,10 +48,10 @@ public sealed class PersistenceBuilder
     /// <summary>Takes the commands that implement or derive from the marker.</summary>
     /// <typeparam name="TMarker">The marker interface or base class.</typeparam>
     /// <returns>The same builder.</returns>
-    public PersistenceBuilder ForCommandsAssignableTo<TMarker>()
+    public UnitOfWorkBuilder ForCommandsAssignableTo<TMarker>()
         => Add(command => typeof(TMarker).IsAssignableFrom(command));
 
-    private PersistenceBuilder Add(Func<Type, bool> selector)
+    private UnitOfWorkBuilder Add(Func<Type, bool> selector)
     {
         _map.AddSelector(ContextKey, selector);
         return this;

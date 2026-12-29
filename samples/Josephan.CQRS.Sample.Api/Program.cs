@@ -25,8 +25,7 @@ builder.Services.AddCQRS(cqrs =>
 {
     cqrs.AddHandlersFromAssemblies(typeof(Program).Assembly);
 
-    // The order matters: the unit of work wraps idempotency.
-    cqrs.AddUnitOfWorkBehavior();
+    // The unit of work registered above always wraps idempotency.
     cqrs.AddIdempotencyBehavior();
 });
 

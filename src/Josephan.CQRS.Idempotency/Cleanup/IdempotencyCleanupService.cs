@@ -27,18 +27,35 @@ internal sealed class IdempotencyCleanupService(
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
 
-                if (scope.ServiceProvider.GetService<IIdempotencyStore>() is not IExpiredKeyRemover remover)
+                var removers = PerContext.ContextStore.All(scope.ServiceProvider)
+                    .OfType<IExpiredKeyRemover>()
+                    .ToList();
+
+                if (removers.Count == 0)
                 {
                     logger?.LogDebug(
                         "The idempotency store does not implement IExpiredKeyRemover, so no cleanup is needed.");
                     return;
                 }
 
-                var removed = await remover.RemoveExpiredAsync(stoppingToken);
-
-                if (removed > 0)
+                foreach (var remover in removers)
                 {
-                    logger?.LogDebug("Removed {Count} expired idempotency keys.", removed);
+                    try
+                    {
+                        var removed = await remover.RemoveExpiredAsync(stoppingToken);
+
+                        if (removed > 0)
+                        {
+                            logger?.LogDebug("Removed {Count} expired idempotency keys.", removed);
+                        }
+                    }
+                    catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+                    {
+                        // One database being down must not stop the cleanup of the others.
+                        logger?.LogError(
+                            exception,
+                            "Removing expired idempotency keys failed. It will be tried again at the next interval.");
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

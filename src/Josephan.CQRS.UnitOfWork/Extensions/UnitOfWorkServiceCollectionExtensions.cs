@@ -4,22 +4,22 @@ using Josephan.CQRS.UnitOfWork;
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers persistence contexts.
+/// Registers unit of work contexts.
 /// </summary>
-public static class PersistenceServiceCollectionExtensions
+public static class UnitOfWorkServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds a persistence context. Its <see cref="IUnitOfWork"/> must be registered as a keyed service
+    /// Adds a unit of work for one context. Its <see cref="IUnitOfWork"/> must be registered as a keyed service
     /// with <paramref name="contextKey"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="contextKey">The key of the context.</param>
     /// <param name="configure">Selects the commands of the context.</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddCqrsPersistence(
+    public static IServiceCollection AddUnitOfWork(
         this IServiceCollection services,
         object contextKey,
-        Action<PersistenceBuilder>? configure = null)
+        Action<UnitOfWorkBuilder>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(contextKey);
@@ -27,7 +27,7 @@ public static class PersistenceServiceCollectionExtensions
         if (services.Any(d => !d.IsKeyedService && d.ImplementationType == typeof(UnitOfWorkBehavior<,>)))
         {
             throw new InvalidOperationException(
-                "Remove AddUnitOfWorkBehavior(). AddCqrsPersistence registers the behavior itself.");
+                "Remove AddUnitOfWorkBehavior(). AddUnitOfWork registers the behavior itself.");
         }
 
         var map = services
@@ -43,7 +43,7 @@ public static class PersistenceServiceCollectionExtensions
         }
 
         map.AddContext(contextKey);
-        configure?.Invoke(new PersistenceBuilder(services, contextKey, map));
+        configure?.Invoke(new UnitOfWorkBuilder(services, contextKey, map));
 
         return services;
     }

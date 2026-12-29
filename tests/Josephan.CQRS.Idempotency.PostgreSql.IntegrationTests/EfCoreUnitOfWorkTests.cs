@@ -84,7 +84,6 @@ public sealed class EfCoreUnitOfWorkTests(PostgreSqlFixture fixture) : IAsyncLif
         services.AddCQRS(c =>
         {
             c.AddHandlersFromAssemblies(typeof(EfCoreUnitOfWorkTests).Assembly);
-            c.AddUnitOfWorkBehavior();
             c.AddIdempotencyBehavior();
         });
 

@@ -31,10 +31,10 @@ internal sealed class CommandContextMap
         {
             1 => matches[0],
             0 => throw new InvalidOperationException(
-                $"No persistence context takes {command.FullName}. " +
+                $"No unit of work context takes {command.FullName}. " +
                 "Add a ForCommands... selector to one context, or mark the command with [NoTransaction]."),
             _ => throw new InvalidOperationException(
-                $"{command.FullName} matches several persistence contexts: {string.Join(", ", matches)}.")
+                $"{command.FullName} matches several unit of work contexts: {string.Join(", ", matches)}.")
         };
     }
 }
