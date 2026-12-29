@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageId>Josephan.CQRS.Idempotency.SqlServer</PackageId>
-    <Version>1.0.0-preview.1</Version>
+    <Version>1.0.0-preview.2</Version>
     <Description>SQL Server store for Josephan.CQRS.Idempotency that completes keys inside the business transaction.</Description>
     <PackageTags>cqrs;idempotency;sqlserver;josephan</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
