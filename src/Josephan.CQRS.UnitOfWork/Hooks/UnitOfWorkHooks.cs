@@ -38,6 +38,9 @@ public static class UnitOfWorkHooks
         }
     }
 
+    internal static void MarkRollbackOnly(Exception exception)
+        => Current.Value?.MarkRollbackOnly(exception);
+
     internal static Registrations Start()
     {
         var registrations = new Registrations();
@@ -52,7 +55,15 @@ public static class UnitOfWorkHooks
         private readonly List<Func<bool, Task>> _callbacks = [];
         private volatile bool _closed;
 
+        private Exception? _failure;
+
         public bool IsClosed => _closed;
+
+        // The first failure of a participating scope.
+        public Exception? Failure => Volatile.Read(ref _failure);
+
+        public void MarkRollbackOnly(Exception exception)
+            => Interlocked.CompareExchange(ref _failure, exception, null);
 
         public bool TryAdd(Func<bool, Task> callback)
         {

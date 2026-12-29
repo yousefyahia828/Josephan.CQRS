@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.UnitOfWork;
 
@@ -35,7 +35,16 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>
         {
             await using (transaction)
             {
-                return await next(request, cancellationToken);
+                try
+                {
+                    return await next(request, cancellationToken);
+                }
+                catch (Exception exception)
+                {
+                    // The owner must not commit, even if a caller swallows this exception.
+                    UnitOfWorkHooks.MarkRollbackOnly(exception);
+                    throw;
+                }
             }
         }
 
@@ -49,6 +58,11 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>
                 try
                 {
                     var response = await next(request, cancellationToken);
+
+                    if (hooks.Failure is { } failure)
+                    {
+                        throw new UnitOfWorkRollbackOnlyException(failure);
+                    }
 
                     await transaction.CommitAsync(cancellationToken);
                     committed = true;
