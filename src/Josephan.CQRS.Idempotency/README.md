@@ -26,6 +26,22 @@ public sealed record CreateOrderCommand(Guid CommandId, string Product)
 
 The `CommandId` comes from the caller (for example an `Idempotency-Key` header) and must be the same on every retry.
 
+## Renaming commands
+
+**Best practice:** give every idempotent command an `[IdempotencyName]` from the start. Renaming or moving the class then never changes its keys. Pick a short, business-oriented name such as `orders.create`, and don't change it after release.
+
+The key is the command name and the `CommandId`. The name is the full type name unless you set one:
+
+```csharp
+[IdempotencyName("orders.create")]
+public sealed record CreateOrderCommand(Guid CommandId, string Product)
+    : IIdempotentCommand<Guid>;
+```
+
+- Before renaming or moving a command that is already in use, set the name to its **old** full type name. A new name means new keys, so a retry would run again.
+- Names must be unique and at most 400 characters. The host fails to start otherwise, unless `ValidateRegistration` is off.
+- Renaming a property changes the payload, so a retry of an earlier command gets `IdempotencyKeyMismatchException`.
+
 ## What a caller gets
 
 | Situation | Result |
