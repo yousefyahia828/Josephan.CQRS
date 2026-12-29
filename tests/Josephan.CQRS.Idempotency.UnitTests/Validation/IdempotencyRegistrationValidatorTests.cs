@@ -1,6 +1,7 @@
 using Josephan.CQRS.Idempotency.UnitTests.Integration;
 using Josephan.CQRS.Idempotency.UnitTests.Support;
 using Josephan.CQRS.Idempotency.Validation;
+using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
@@ -94,6 +95,26 @@ public sealed class IdempotencyRegistrationValidatorTests : IDisposable
         _services.AddIdempotency(b => b.Options.ValidateRegistration = false);
         _services.AddCQRS();
         AddIdempotentHandler();
+
+        await Start();
+    }
+
+    [Fact]
+    public async Task IdempotencyBeforeUnitOfWork_FailsAtStartup()
+    {
+        _services.AddIdempotency();
+        _services.AddCQRS(c => c.AddIdempotencyBehavior().AddUnitOfWorkBehavior());
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(Start);
+
+        exception.Message.ShouldContain("AddUnitOfWorkBehavior", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task UnitOfWorkBeforeIdempotency_StartsNormally()
+    {
+        _services.AddIdempotency();
+        _services.AddCQRS(c => c.AddUnitOfWorkBehavior().AddIdempotencyBehavior());
 
         await Start();
     }
