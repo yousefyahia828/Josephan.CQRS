@@ -16,7 +16,8 @@ internal static class IdempotencyRegistrationCheck
     {
         var behaviorRegistered = services.Any(d =>
             d.ServiceType == typeof(IPipelineBehavior<,>) &&
-            d.ImplementationType == typeof(IdempotencyBehavior<,>));
+            (d.ImplementationType == typeof(IdempotencyBehavior<,>) ||
+             d.ImplementationType == typeof(PerContext.RoutedIdempotencyBehavior<,>)));
 
         if (behaviorRegistered)
         {

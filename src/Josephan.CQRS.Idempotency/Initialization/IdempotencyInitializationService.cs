@@ -15,9 +15,12 @@ internal sealed class IdempotencyInitializationService(IServiceScopeFactory scop
     {
         await using var scope = scopeFactory.CreateAsyncScope();
 
-        if (scope.ServiceProvider.GetService<IIdempotencyStore>() is IIdempotencyStoreInitializer initializer)
+        foreach (var store in PerContext.ContextStore.All(scope.ServiceProvider))
         {
-            await initializer.InitializeAsync(cancellationToken);
+            if (store is IIdempotencyStoreInitializer initializer)
+            {
+                await initializer.InitializeAsync(cancellationToken);
+            }
         }
     }
 
