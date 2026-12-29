@@ -32,6 +32,8 @@ public interface IUnitOfWork
 - Applies to commands only. Queries never open a transaction.
 - A command sent from inside another command joins the same transaction.
 - Any exception rolls back. A handler that *returns* a failure result is committed.
+- A failed nested command makes the whole unit of work rollback-only. If the outer handler catches its exception, the owner still rolls back and throws `UnitOfWorkRollbackOnlyException`.
+- When code outside the behavior owns the transaction, rolling back after a failure is that code's job.
 
 ## End-of-transaction callbacks
 
