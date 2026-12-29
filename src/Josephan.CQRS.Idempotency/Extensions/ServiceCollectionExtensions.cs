@@ -47,6 +47,7 @@ public static class IdempotencyServiceCollectionExtensions
         services.AddHostedService<IdempotencyInitializationService>();
         services.AddHostedService<IdempotencyCleanupService>();
         services.AddHostedService(sp => new IdempotencyRegistrationValidator(services, sp.GetRequiredService<IdempotencyOptions>()));
+        services.AddHostedService(sp => new IdempotencyNameValidator(services, sp.GetRequiredService<IdempotencyOptions>()));
         services.TryAddSingleton(TimeProvider.System);
 
         return services;

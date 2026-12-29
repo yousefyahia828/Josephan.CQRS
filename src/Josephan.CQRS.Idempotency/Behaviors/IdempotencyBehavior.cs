@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Josephan.CQRS.UnitOfWork;
 using System.Security.Cryptography;
 
@@ -10,6 +10,9 @@ internal sealed class IdempotencyBehavior<TCommand, TResponse>
     : ICommandPipelineBehavior<TCommand, TResponse>
     where TCommand : IRequest<TResponse>, IIdempotentCommandBase
 {
+    // Resolved once per command type.
+    private static readonly Lazy<string> CommandName = new(() => IdempotencyName.Of(typeof(TCommand)));
+
     private readonly IIdempotencyStore _store;
     private readonly IIdempotencySerializer _serializer;
     private readonly IdempotencyOptions _options;
@@ -32,7 +35,7 @@ internal sealed class IdempotencyBehavior<TCommand, TResponse>
         if (request.CommandId == Guid.Empty)
             throw new ArgumentException("CommandId must not be empty.", nameof(request));
 
-        var key = new IdempotencyKey(typeof(TCommand).FullName!, request.CommandId);
+        var key = new IdempotencyKey(CommandName.Value, request.CommandId);
 
         var fingerprint = Convert.ToHexString(
             SHA256.HashData(_serializer.Serialize(request)));
