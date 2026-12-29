@@ -1,8 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <PackageId>Josephan.CQRS.UnitOfWork</PackageId>
-    <Version>1.0.0-preview.1</Version>
+    <Version>1.0.0-preview.2</Version>
+	<PackageReleaseNotes>Behavior change: a failed nested command now rolls back the whole unit of work and throws UnitOfWorkRollbackOnlyException.</PackageReleaseNotes>
     <Description>Unit of work pipeline behavior for Josephan.CQRS commands, with transaction participation and end-of-transaction callbacks.</Description>
     <PackageTags>cqrs;unit-of-work;transaction;josephan</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
