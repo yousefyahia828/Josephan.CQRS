@@ -8,23 +8,23 @@ An application can use several `DbContext` types, in one database or many, with 
 
 ## Registration
 
-One call per context, next to `AddCQRS`:
+One registration style, one call per context:
 
 ```csharp
-services.AddCqrsPersistence<OrdersDbContext>(p => p
+services.AddEntityFrameworkUnitOfWork<OrdersDbContext>(u => u
     .ForCommandsInNamespace("Shop.Modules.Orders")
-    .UsePostgresIdempotency(ordersDataSource));
+    .UsePostgresIdempotency(ordersDataSource));   // not implemented yet
 ```
+
+With one context the callback is optional. Without Entity Framework Core, register a keyed `IUnitOfWork` and call `AddUnitOfWork(key, ...)`.
 
 ## Packages
 
 | Package | Adds |
 | --- | --- |
-| `UnitOfWork` | `PersistenceBuilder` (service collection and context key only), selectors, command map |
-| `UnitOfWork.EntityFrameworkCore` | `AddCqrsPersistence<TContext>` |
+| `UnitOfWork` | `AddUnitOfWork`, `UnitOfWorkBuilder`, selectors, command map |
+| `UnitOfWork.EntityFrameworkCore` | `AddEntityFrameworkUnitOfWork<TContext>` |
 | `Idempotency.PostgreSql` / `SqlServer` | `UsePostgresIdempotency` / `UseSqlServerIdempotency` on the builder |
-
-No new package and no new package dependency.
 
 ## Selectors
 
@@ -43,7 +43,6 @@ Several selectors on one context are combined with OR. There is no public custom
 - With one context and no selector, it takes every command.
 - With several contexts, or once a selector is used, a command that matches nothing or matches twice throws. It never falls back to another context.
 - Under a host, startup checks every command that has a registered handler and lists the mapping in the log.
-- Without `AddCqrsPersistence`, the behavior resolves the unkeyed `IUnitOfWork`, as today.
 
 ## Transactions
 
@@ -70,12 +69,12 @@ There is no atomicity across contexts. Use events with an outbox.
 
 ## Compatibility
 
-The current registration methods keep working for one context until at least `1.0.0`. Mixing them with `AddCqrsPersistence` fails startup.
+The packages are in preview, so old registration methods are removed rather than kept. `AddUnitOfWorkBehavior` goes away together with the new idempotency registration.
 
 ## Implementation order
 
 1. `UnitOfWork`: builder, selectors, command map, keyed resolution, nested command rules.
-2. `UnitOfWork.EntityFrameworkCore`: `AddCqrsPersistence<TContext>`.
+2. `UnitOfWork.EntityFrameworkCore`: `AddEntityFrameworkUnitOfWork<TContext>`.
 3. `Idempotency`: per-context store, then PostgreSQL and SQL Server.
 4. Startup checks, mapping log, READMEs and a modular monolith sample.
 

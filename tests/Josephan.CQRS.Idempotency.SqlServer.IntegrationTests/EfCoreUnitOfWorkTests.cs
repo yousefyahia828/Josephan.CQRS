@@ -78,7 +78,6 @@ public sealed class EfCoreUnitOfWorkTests(SqlServerFixture fixture) : IAsyncLife
         services.AddCQRS(c =>
         {
             c.AddHandlersFromAssemblies(typeof(EfCoreUnitOfWorkTests).Assembly);
-            c.AddUnitOfWorkBehavior();
             c.AddIdempotencyBehavior();
         });
 

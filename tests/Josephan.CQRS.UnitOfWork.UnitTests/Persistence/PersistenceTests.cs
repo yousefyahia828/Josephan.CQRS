@@ -23,7 +23,7 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
         [Fact]
         public async Task OneContextWithoutSelector_TakesEveryCommand()
         {
-            var (provider, log) = Build(services => services.AddCqrsPersistence("orders"));
+            var (provider, log) = Build(services => services.AddUnitOfWork("orders"));
 
             await Send(provider, new CreateInvoice());
 
@@ -35,8 +35,8 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
         {
             var (provider, log) = Build(services =>
             {
-                services.AddCqrsPersistence("orders", p => p.ForCommandsAssignableTo<CreateOrder>());
-                services.AddCqrsPersistence("billing");
+                services.AddUnitOfWork("orders", p => p.ForCommandsAssignableTo<CreateOrder>());
+                services.AddUnitOfWork("billing");
             });
 
             var exception = await Should.ThrowAsync<InvalidOperationException>(
@@ -51,8 +51,8 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
         {
             var (provider, log) = Build(services =>
             {
-                services.AddCqrsPersistence("orders", p => p.ForCommandsAssignableTo<CreateOrder>());
-                services.AddCqrsPersistence("billing", p => p.ForCommandsAssignableTo<CreateOrder>());
+                services.AddUnitOfWork("orders", p => p.ForCommandsAssignableTo<CreateOrder>());
+                services.AddUnitOfWork("billing", p => p.ForCommandsAssignableTo<CreateOrder>());
             });
 
             await Should.ThrowAsync<InvalidOperationException>(() => Send(provider, new CreateOrder()));
@@ -63,7 +63,7 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
         [Fact]
         public async Task NamespaceSelector_MatchesWholeSegmentsOnly()
         {
-            var (provider, _) = Build(services => services.AddCqrsPersistence(
+            var (provider, _) = Build(services => services.AddUnitOfWork(
                 "orders",
                 p => p.ForCommandsInNamespace("Josephan.CQRS.UnitOfWork.UnitTests.Persistence.Order")));
 
@@ -108,15 +108,15 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
             var services = new ServiceCollection();
             services.AddCQRS(cqrs => cqrs.AddUnitOfWorkBehavior());
 
-            Should.Throw<InvalidOperationException>(() => services.AddCqrsPersistence("orders"));
+            Should.Throw<InvalidOperationException>(() => services.AddUnitOfWork("orders"));
         }
 
         private static void TwoContexts(IServiceCollection services)
         {
             const string root = "Josephan.CQRS.UnitOfWork.UnitTests.Persistence";
 
-            services.AddCqrsPersistence("orders", p => p.ForCommandsInNamespace(root + ".Orders"));
-            services.AddCqrsPersistence("billing", p => p.ForCommandsInNamespace(root + ".Billing"));
+            services.AddUnitOfWork("orders", p => p.ForCommandsInNamespace(root + ".Orders"));
+            services.AddUnitOfWork("billing", p => p.ForCommandsInNamespace(root + ".Billing"));
         }
 
         private static (ServiceProvider, List<string>) Build(Action<IServiceCollection> configure)
