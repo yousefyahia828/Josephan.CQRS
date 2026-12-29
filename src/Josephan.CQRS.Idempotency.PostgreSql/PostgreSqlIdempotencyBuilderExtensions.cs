@@ -1,8 +1,8 @@
-using System.Diagnostics;
 using Josephan.CQRS.Idempotency.PostgreSql;
 using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency;
 

@@ -1,7 +1,7 @@
-using System.Diagnostics;
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using System.Data.Common;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.UnitOfWork.EntityFrameworkCore;
 

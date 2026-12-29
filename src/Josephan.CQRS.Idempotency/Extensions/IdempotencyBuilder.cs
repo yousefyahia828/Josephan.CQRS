@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using Josephan.CQRS.Idempotency.InMemory;
 using Josephan.CQRS.Idempotency.Serialization;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency;
 
@@ -125,11 +125,6 @@ public sealed class IdempotencyBuilder
 
     internal void ApplyDefaults()
     {
-        if (!_storeChosen)
-        {
-            UseInMemory();
-        }
-
         if (!_serializerChosen)
         {
             UseSerializer<JsonIdempotencySerializer>();

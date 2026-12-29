@@ -1,8 +1,8 @@
-using System.Data.Common;
 using Josephan.CQRS.Idempotency.Testing;
 using Josephan.CQRS.UnitOfWork;
 using NSubstitute;
 using Shouldly;
+using System.Data.Common;
 
 namespace Josephan.CQRS.Idempotency.SqlServer.IntegrationTests;
 

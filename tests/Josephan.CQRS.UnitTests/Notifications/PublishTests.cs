@@ -1,6 +1,6 @@
+using Josephan.CQRS.UnitTests.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
-using Josephan.CQRS.UnitTests.Support;
 
 namespace Josephan.CQRS.UnitTests.Notifications;
 

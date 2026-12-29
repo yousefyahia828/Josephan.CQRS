@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
-using Xunit;
 using Shouldly;
+using Xunit;
 
 namespace Josephan.CQRS.Idempotency.Testing;
 

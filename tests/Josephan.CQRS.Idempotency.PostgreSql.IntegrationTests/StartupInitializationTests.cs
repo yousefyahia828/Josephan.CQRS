@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using NSubstitute;
-using System.Data.Common;
 using Shouldly;
+using System.Data.Common;
 
 namespace Josephan.CQRS.Idempotency.PostgreSql.IntegrationTests;
 

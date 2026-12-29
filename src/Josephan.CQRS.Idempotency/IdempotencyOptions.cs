@@ -24,9 +24,8 @@ public sealed class IdempotencyOptions
     public TimeSpan CleanupInterval { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Whether to check when the host starts that the idempotency behavior is registered. If a command implements
-    /// <see cref="IIdempotentCommand"/> but <c>AddIdempotencyBehavior()</c> was not called, startup fails instead of
-    /// letting the command run on every call. The check needs a host and is skipped without one. Defaults to <see langword="true"/>.
+    /// When a command implements <see cref="IIdempotentCommand"/> but no idempotency store takes it,
+    /// the host fails to start. Set to <c>false</c> to skip this check.
     /// </summary>
     public bool ValidateRegistration { get; set; } = true;
 }

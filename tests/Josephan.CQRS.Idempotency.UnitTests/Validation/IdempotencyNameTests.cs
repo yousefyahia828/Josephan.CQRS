@@ -53,7 +53,7 @@ public sealed class IdempotencyNameTests
     public async Task RenamedCommandWithTheSameName_ReplaysTheStoredResponse()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency();
+        services.AddIdempotency(b => b.UseInMemory());
 
         await using var provider = services.BuildServiceProvider();
         var store = provider.GetRequiredService<IIdempotencyStore>();

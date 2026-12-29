@@ -2,8 +2,8 @@ using Josephan.CQRS.Idempotency.Behaviors;
 using Josephan.CQRS.Idempotency.UnitTests.Support;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using System.Security.Cryptography;
 using Shouldly;
+using System.Security.Cryptography;
 
 #pragma warning disable xUnit1051 // Calls on substitutes are setup/verification, not real cancellable operations
 

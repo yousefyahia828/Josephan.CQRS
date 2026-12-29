@@ -1,9 +1,6 @@
-using System.Diagnostics;
-using Josephan.CQRS.Idempotency.Cleanup;
-using Josephan.CQRS.Idempotency.Initialization;
-using Josephan.CQRS.Idempotency.Validation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency;
 
@@ -18,7 +15,7 @@ public static class IdempotencyServiceCollectionExtensions
     /// Adds idempotency services. The in-memory store is used unless another store is chosen in <paramref name="configure"/>.
     /// </summary>
     /// <remarks>
-    /// Also call <c>AddIdempotencyBehavior()</c> inside <c>AddCQRS</c> to enable the pipeline behavior.
+    /// The behavior is registered for you. Stores chosen here take the commands that no context store takes.
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Chooses the store and serializer and sets the options.</param>
@@ -43,25 +40,24 @@ public static class IdempotencyServiceCollectionExtensions
 
         Validate(builder.Options);
 
+        // Replaces the defaults if a context store was registered first.
+        services.RemoveAll<IdempotencyOptions>();
         services.AddSingleton(builder.Options);
-        services.AddHostedService<IdempotencyInitializationService>();
-        services.AddHostedService<IdempotencyCleanupService>();
-        services.AddHostedService(sp => new IdempotencyRegistrationValidator(services, sp.GetRequiredService<IdempotencyOptions>()));
-        services.AddHostedService(sp => new IdempotencyNameValidator(services, sp.GetRequiredService<IdempotencyOptions>()));
-        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<AddIdempotencyMarker>();
+        PerContext.IdempotencyServices.Ensure(services);
 
         return services;
     }
 
     private static void EnsureNotRegistered(IServiceCollection services)
     {
-        if (services.Any(d => d.ServiceType == typeof(IdempotencyOptions)))
+        if (services.Any(d => d.ServiceType == typeof(AddIdempotencyMarker)))
         {
             throw new InvalidOperationException(
                 "AddIdempotency was already called. Call it once and configure everything in its callback.");
         }
 
-        if (services.Any(d => d.ServiceType == typeof(IIdempotencyStore)))
+        if (services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(IIdempotencyStore)))
         {
             throw new InvalidOperationException(
                 "IIdempotencyStore is already registered. Register stores only through AddIdempotency(b => b.UseStore(...)).");
@@ -80,4 +76,6 @@ public static class IdempotencyServiceCollectionExtensions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Retention, TimeSpan.Zero, nameof(options.Retention));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.CleanupInterval, TimeSpan.Zero, nameof(options.CleanupInterval));
     }
+
+    private sealed class AddIdempotencyMarker;
 }

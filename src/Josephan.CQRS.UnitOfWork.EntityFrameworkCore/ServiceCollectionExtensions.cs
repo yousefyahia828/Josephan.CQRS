@@ -34,22 +34,6 @@ public static class EntityFrameworkUnitOfWorkServiceCollectionExtensions
         services.TryAddKeyedScoped<IDbTransactionAccessor>(
             key, (sp, _) => new EfCoreUnitOfWork<TContext>(sp.GetRequiredService<TContext>()));
 
-        if (!services.Any(d => !d.IsKeyedService && d.ImplementationInstance is EntityFrameworkContext c && c.Type == key))
-        {
-            services.AddSingleton(new EntityFrameworkContext(key));
-        }
-
-        // The idempotency stores still ask for an unkeyed accessor. It only works with one context.
-        services.TryAddScoped<IDbTransactionAccessor>(sp =>
-        {
-            var contexts = sp.GetServices<EntityFrameworkContext>().ToList();
-
-            return contexts.Count == 1
-                ? sp.GetRequiredKeyedService<IDbTransactionAccessor>(contexts[0].Type)
-                : throw new InvalidOperationException(
-                    "Idempotency does not support several DbContexts yet.");
-        });
-
         return services;
     }
 }

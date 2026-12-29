@@ -24,12 +24,6 @@ public static class UnitOfWorkServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(contextKey);
 
-        if (services.Any(d => !d.IsKeyedService && d.ImplementationType == typeof(UnitOfWorkBehavior<,>)))
-        {
-            throw new InvalidOperationException(
-                "Remove AddUnitOfWorkBehavior(). AddUnitOfWork registers the behavior itself.");
-        }
-
         var map = services
             .Where(d => !d.IsKeyedService && d.ServiceType == typeof(CommandContextMap))
             .Select(d => (CommandContextMap?)d.ImplementationInstance)

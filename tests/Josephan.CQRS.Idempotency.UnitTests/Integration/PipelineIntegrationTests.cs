@@ -41,11 +41,10 @@ public class PipelineIntegrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<ExecutionCounter>();
-        services.AddIdempotency();
+        services.AddIdempotency(b => b.UseInMemory());
         services.AddCQRS(options =>
         {
             options.AddHandlersFromAssemblies(typeof(PipelineIntegrationTests).Assembly);
-            options.AddIdempotencyBehavior();
         });
 
         return services.BuildServiceProvider();

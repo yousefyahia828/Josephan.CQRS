@@ -1,5 +1,3 @@
-using Josephan.CQRS.Idempotency.Behaviors;
-using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
@@ -24,14 +22,17 @@ internal sealed class IdempotencyRegistrationValidator(
             return Task.CompletedTask;
         }
 
-        if (IsBehaviorOrderReversed(services))
-        {
-            return Task.FromException(new InvalidOperationException(
-                "The idempotency behavior is registered before the unit of work behavior. " +
-                "Call AddUnitOfWorkBehavior() before AddIdempotencyBehavior() inside AddCQRS(...)."));
-        }
+        IReadOnlyList<Type> unprotected;
 
-        var unprotected = IdempotencyRegistrationCheck.FindUnprotectedCommands(services);
+        try
+        {
+            unprotected = IdempotencyRegistrationCheck.FindCommandsWithoutStore(services);
+        }
+        catch (InvalidOperationException exception)
+        {
+            // A command that matches no context, or several.
+            return Task.FromException(exception);
+        }
 
         if (unprotected.Count == 0)
         {
@@ -44,23 +45,10 @@ internal sealed class IdempotencyRegistrationValidator(
             : string.Empty;
 
         return Task.FromException(new InvalidOperationException(
-            $"These commands implement IIdempotentCommand but the idempotency behavior is not registered, " +
-            $"so they would run on every call: {listed}{more}. " +
-            "Call AddIdempotencyBehavior() inside AddCQRS(...), " +
+            $"These commands implement IIdempotentCommand but have no idempotency store: {listed}{more}. " +
+            "Add one to their context with UsePostgresIdempotency or UseSqlServerIdempotency, " +
+            "or add a fallback with AddIdempotency(...), " +
             "or set IdempotencyOptions.ValidateRegistration to false to skip this check."));
-    }
-
-    private static bool IsBehaviorOrderReversed(IServiceCollection services)
-    {
-        var behaviors = services
-            .Where(d => d.ServiceType == typeof(IPipelineBehavior<,>))
-            .Select(d => d.ImplementationType)
-            .ToList();
-
-        var unitOfWork = behaviors.IndexOf(typeof(UnitOfWorkBehavior<,>));
-        var idempotency = behaviors.IndexOf(typeof(IdempotencyBehavior<,>));
-
-        return unitOfWork >= 0 && idempotency >= 0 && idempotency < unitOfWork;
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;

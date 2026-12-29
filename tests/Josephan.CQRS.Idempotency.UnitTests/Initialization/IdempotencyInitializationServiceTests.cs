@@ -2,7 +2,6 @@ using Josephan.CQRS.Idempotency.Initialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
-using Xunit;
 using Shouldly;
 
 namespace Josephan.CQRS.Idempotency.UnitTests.Initialization;

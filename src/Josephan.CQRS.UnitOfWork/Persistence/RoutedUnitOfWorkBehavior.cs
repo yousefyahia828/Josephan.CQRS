@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.UnitOfWork;
 

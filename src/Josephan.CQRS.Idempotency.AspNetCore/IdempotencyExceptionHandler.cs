@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency.AspNetCore;
 

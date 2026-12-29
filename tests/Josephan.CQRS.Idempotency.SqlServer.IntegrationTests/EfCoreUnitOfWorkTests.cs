@@ -1,7 +1,5 @@
-using Josephan.CQRS.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Data.SqlClient;
 using Shouldly;
 
 namespace Josephan.CQRS.Idempotency.SqlServer.IntegrationTests;
@@ -72,13 +70,11 @@ public sealed class EfCoreUnitOfWorkTests(SqlServerFixture fixture) : IAsyncLife
         var services = new ServiceCollection();
         services.AddSingleton<HandlerProbe>();
         services.AddDbContext<OrdersContext>(o => o.UseSqlServer(fixture.ConnectionString));
-        services.AddEntityFrameworkUnitOfWork<OrdersContext>();
-        services.AddIdempotency(b => b.UseSqlServer(
+        services.AddEntityFrameworkUnitOfWork<OrdersContext>(u => u.UseSqlServerIdempotency(
             fixture.ConnectionString, o => o.Schema = SqlServerFixture.TestSchema));
         services.AddCQRS(c =>
         {
             c.AddHandlersFromAssemblies(typeof(EfCoreUnitOfWorkTests).Assembly);
-            c.AddIdempotencyBehavior();
         });
 
         _provider = services.BuildServiceProvider(validateScopes: true);
