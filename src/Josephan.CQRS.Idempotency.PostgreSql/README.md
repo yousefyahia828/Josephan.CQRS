@@ -14,24 +14,19 @@ dotnet add package Josephan.CQRS.UnitOfWork.EntityFrameworkCore --prerelease
 
 ```csharp
 services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
-services.AddEntityFrameworkUnitOfWork<AppDbContext>();
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UsePostgresIdempotency(connectionString));
 
-services.AddIdempotency(b => b.UsePostgres(connectionString));
-
-services.AddCQRS(options =>
-{
-    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
-    options.AddUnitOfWorkBehavior();      // must come first
-    options.AddIdempotencyBehavior();
-});
+services.AddCQRS(o => o.AddHandlersFromAssemblies(typeof(Program).Assembly));
 ```
 
-Use the same database as your business data. Without EF Core, register your own `IDbTransactionAccessor` and `IUnitOfWork`.
+Use the same database as the context. Without EF Core, register your `IUnitOfWork` and `IDbTransactionAccessor` as keyed services and call `AddUnitOfWork(key, u => u.UsePostgresIdempotency(...))`.
 
 ## Options
 
 ```csharp
-services.AddIdempotency(b => b.UsePostgres(connectionString, o =>
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UsePostgresIdempotency(connectionString, o =>
 {
     o.Schema = "cqrs";                                  // default
     o.TableName = "idempotency_keys";
@@ -67,7 +62,7 @@ For other names, generate the script with `PostgreSqlIdempotencyScripts.GetCreat
 ## Limitations
 
 - Command type names can be at most **512 characters**.
-- You can also pass an `NpgsqlDataSource` factory: `UsePostgres(sp => dataSource)`.
+- You can also pass an `NpgsqlDataSource` factory: `UsePostgresIdempotency(sp => dataSource)`.
 
 ## Related packages
 

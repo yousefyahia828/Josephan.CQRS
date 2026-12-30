@@ -37,22 +37,34 @@ public sealed class PingHandler : IQueryHandler<Ping, string>
 
 ```csharp
 services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
-services.AddEntityFrameworkUnitOfWork<AppDbContext>();
-services.AddIdempotency(b => b.UsePostgres(connectionString));   // or UseSqlServer
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UsePostgresIdempotency(connectionString));   // or UseSqlServerIdempotency
 services.AddIdempotencyExceptionHandler();
 
-services.AddCQRS(o =>
-{
-    o.AddHandlersFromAssemblies(typeof(Program).Assembly);
-    o.AddUnitOfWorkBehavior();       // order matters
-    o.AddIdempotencyBehavior();
-});
+services.AddCQRS(o => o.AddHandlersFromAssemblies(typeof(Program).Assembly));
 ```
+
+The transaction and idempotency behaviors are added for you, in the right order.
+
+## Several DbContexts
+
+One call per context, and each command belongs to exactly one:
+
+```csharp
+services.AddEntityFrameworkUnitOfWork<OrdersDbContext>(u => u
+    .ForCommandsInNamespace("Shop.Modules.Orders")
+    .UsePostgresIdempotency(ordersConnection));
+
+services.AddEntityFrameworkUnitOfWork<BillingDbContext>(u => u
+    .ForCommandsInNamespace("Shop.Modules.Billing")
+    .UseSqlServerIdempotency(billingConnection));
+```
+
+See [Multiple DbContext support](docs/multi-context.md).
 
 ## Not supported yet
 
-- More than one `DbContext` per application (for example one per module).
-- One transaction across several databases.
+- One transaction across several contexts or databases. A command cannot call another context.
 - EF Core retrying execution strategies (`EnableRetryOnFailure`).
 - An outbox: calls to external systems are not made exactly once.
 - Unit of work without EF Core needs your own implementation.
