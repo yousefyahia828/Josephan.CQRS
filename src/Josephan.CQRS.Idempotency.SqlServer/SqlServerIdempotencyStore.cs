@@ -1,7 +1,7 @@
-using System.Data;
-using System.Diagnostics;
 using Josephan.CQRS.UnitOfWork;
 using Microsoft.Data.SqlClient;
+using System.Data;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency.SqlServer;
 

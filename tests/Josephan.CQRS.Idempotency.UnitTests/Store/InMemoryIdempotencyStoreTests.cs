@@ -1,6 +1,5 @@
 using Josephan.CQRS.Idempotency.InMemory;
 using Josephan.CQRS.Idempotency.Testing;
-using Xunit;
 using Shouldly;
 
 namespace Josephan.CQRS.Idempotency.UnitTests.Store;

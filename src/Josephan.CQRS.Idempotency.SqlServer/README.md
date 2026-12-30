@@ -14,24 +14,19 @@ dotnet add package Josephan.CQRS.UnitOfWork.EntityFrameworkCore --prerelease
 
 ```csharp
 services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
-services.AddEntityFrameworkUnitOfWork<AppDbContext>();
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UseSqlServerIdempotency(connectionString));
 
-services.AddIdempotency(b => b.UseSqlServer(connectionString));
-
-services.AddCQRS(options =>
-{
-    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
-    options.AddUnitOfWorkBehavior();      // must come first
-    options.AddIdempotencyBehavior();
-});
+services.AddCQRS(o => o.AddHandlersFromAssemblies(typeof(Program).Assembly));
 ```
 
-Use the same database as your business data. Without EF Core, register your own `IDbTransactionAccessor` and `IUnitOfWork`.
+Use the same database as the context. Without EF Core, register your `IUnitOfWork` and `IDbTransactionAccessor` as keyed services and call `AddUnitOfWork(key, u => u.UseSqlServerIdempotency(...))`.
 
 ## Options
 
 ```csharp
-services.AddIdempotency(b => b.UseSqlServer(connectionString, o =>
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UseSqlServerIdempotency(connectionString, o =>
 {
     o.Schema = "cqrs";                                  // default
     o.TableName = "IdempotencyKeys";

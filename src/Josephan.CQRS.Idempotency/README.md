@@ -8,16 +8,20 @@ dotnet add package Josephan.CQRS.Idempotency --prerelease
 
 ## Setup
 
-```csharp
-services.AddIdempotency(b => b.UseInMemory());   // one instance only; use a database store in production
+With a database, give each context its store:
 
-services.AddCQRS(options =>
-{
-    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
-    options.AddUnitOfWorkBehavior();      // optional, but must come first
-    options.AddIdempotencyBehavior();
-});
+```csharp
+services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
+    .UsePostgresIdempotency(connectionString));   // or UseSqlServerIdempotency
 ```
+
+For commands without a database context, choose a fallback store:
+
+```csharp
+services.AddIdempotency(b => b.UseInMemory());    // one server only
+```
+
+No store is chosen for you. The pipeline behavior is added by either call.
 
 ```csharp
 public sealed record CreateOrderCommand(Guid CommandId, string Product)
@@ -28,8 +32,6 @@ The `CommandId` comes from the caller (for example an `Idempotency-Key` header) 
 
 ## Renaming commands
 
-**Best practice:** give every idempotent command an `[IdempotencyName]` from the start. Renaming or moving the class then never changes its keys. Pick a short, business-oriented name such as `orders.create`, and don't change it after release.
-
 The key is the command name and the `CommandId`. The name is the full type name unless you set one:
 
 ```csharp
@@ -38,8 +40,10 @@ public sealed record CreateOrderCommand(Guid CommandId, string Product)
     : IIdempotentCommand<Guid>;
 ```
 
+**Best practice:** give every idempotent command an `[IdempotencyName]` from the start. Pick a short name such as `orders.create` and do not change it after release.
+
 - Before renaming or moving a command that is already in use, set the name to its **old** full type name. A new name means new keys, so a retry would run again.
-- Names must be unique and at most 400 characters. The host fails to start otherwise, unless `ValidateRegistration` is off.
+- Names must be unique and at most 400 characters.
 - Renaming a property changes the payload, so a retry of an earlier command gets `IdempotencyKeyMismatchException`.
 
 ## What a caller gets
@@ -55,6 +59,8 @@ public sealed record CreateOrderCommand(Guid CommandId, string Product)
 
 ## Options
 
+One call sets them for every store:
+
 ```csharp
 services.AddIdempotency(b =>
 {
@@ -68,7 +74,12 @@ Set `Lease` longer than your slowest command.
 
 ## Things to know
 
-- One store per application, chosen once.
+- Each context has its own store. A command whose context has none uses the fallback store.
+- A `[NoTransaction]` command uses the fallback store.
+- The host fails to start when an idempotent command has no store.
+- If you register no store and never call `AddIdempotency`, idempotent commands run every time without an error.
+- The store of a context must use the same database as the context. This is not checked.
+- The key is the command name and `CommandId`. In a multi-tenant system, put the tenant in the command or make sure IDs are unique across tenants.
 - Responses are serialized with `System.Text.Json` by default; replace it with `UseSerializer`.
 - Returned failure results are successful executions, so they are stored and replayed.
 - **The guarantee covers your database transaction only.** External calls (payments, email) can repeat; give them their own idempotency key or use an outbox.

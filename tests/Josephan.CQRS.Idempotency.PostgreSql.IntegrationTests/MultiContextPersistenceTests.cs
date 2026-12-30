@@ -47,18 +47,6 @@ public sealed class MultiContextPersistenceTests(PostgreSqlFixture fixture)
         (await Read<InvoicingDb>(provider)).ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task UnkeyedAccessor_WithTwoContexts_Throws()
-    {
-        await using var provider = await Build();
-        await using var scope = provider.CreateAsyncScope();
-
-        var exception = Should.Throw<InvalidOperationException>(
-            () => scope.ServiceProvider.GetRequiredService<IDbTransactionAccessor>());
-
-        exception.Message.ShouldContain("several DbContexts", Case.Sensitive);
-    }
-
     private async Task<ServiceProvider> Build()
     {
         var suffix = Guid.NewGuid().ToString("N")[..12];

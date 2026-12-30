@@ -12,12 +12,22 @@ dotnet add package Josephan.CQRS.UnitOfWork.EntityFrameworkCore --prerelease
 services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString)); // or UseSqlServer
 services.AddEntityFrameworkUnitOfWork<AppDbContext>();
 
-services.AddCQRS(options =>
-{
-    options.AddHandlersFromAssemblies(typeof(Program).Assembly);
-    options.AddUnitOfWorkBehavior();
-});
+services.AddCQRS(o => o.AddHandlersFromAssemblies(typeof(Program).Assembly));
 ```
+
+Every command now runs in a transaction. Mark one with `[NoTransaction]` to opt out.
+
+## Several DbContexts
+
+```csharp
+services.AddEntityFrameworkUnitOfWork<OrdersDbContext>(u => u
+    .ForCommandsInNamespace("Shop.Modules.Orders"));
+
+services.AddEntityFrameworkUnitOfWork<BillingDbContext>(u => u
+    .ForCommandsInNamespace("Shop.Modules.Billing"));
+```
+
+The selectors are described in the [`Josephan.CQRS.UnitOfWork`](https://www.nuget.org/packages/Josephan.CQRS.UnitOfWork) package.
 
 ## How it behaves
 
@@ -27,7 +37,7 @@ services.AddCQRS(options =>
 
 ## Limitations
 
-- **One `DbContext` per application.** Registering a second one throws at startup.
+- A command cannot call a command of another context.
 - **Retrying execution strategies are not supported** (`EnableRetryOnFailure`).
 - `TransactionScope` is not supported.
 

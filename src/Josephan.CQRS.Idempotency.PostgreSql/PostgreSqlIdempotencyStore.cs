@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using Josephan.CQRS.UnitOfWork;
 using Npgsql;
 using NpgsqlTypes;
+using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency.PostgreSql;
 

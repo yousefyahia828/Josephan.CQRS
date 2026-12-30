@@ -1,6 +1,6 @@
-using Shouldly;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Shouldly;
 
 namespace Josephan.CQRS.UnitOfWork.UnitTests;
 

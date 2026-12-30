@@ -102,15 +102,6 @@ namespace Josephan.CQRS.UnitOfWork.UnitTests.Persistence
             log.ShouldBeEmpty();
         }
 
-        [Fact]
-        public void OldBehaviorRegistrationBefore_Throws()
-        {
-            var services = new ServiceCollection();
-            services.AddCQRS(cqrs => cqrs.AddUnitOfWorkBehavior());
-
-            Should.Throw<InvalidOperationException>(() => services.AddUnitOfWork("orders"));
-        }
-
         private static void TwoContexts(IServiceCollection services)
         {
             const string root = "Josephan.CQRS.UnitOfWork.UnitTests.Persistence";

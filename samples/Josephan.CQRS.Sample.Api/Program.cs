@@ -1,9 +1,7 @@
 using Josephan.CQRS;
-using Josephan.CQRS.Idempotency;
 using Josephan.CQRS.Sample.Api.Data;
 using Josephan.CQRS.Sample.Api.Infrastructure;
 using Josephan.CQRS.Sample.Api.Orders;
-using Josephan.CQRS.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -17,16 +15,13 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>()));
 
-builder.Services.AddEntityFrameworkUnitOfWork<AppDbContext>();
-builder.Services.AddIdempotency(idempotency =>
-    idempotency.UsePostgres(sp => sp.GetRequiredService<NpgsqlDataSource>()));
+builder.Services.AddEntityFrameworkUnitOfWork<AppDbContext>(unitOfWork =>
+    unitOfWork.UsePostgresIdempotency(sp => sp.GetRequiredService<NpgsqlDataSource>()));
 
 builder.Services.AddCQRS(cqrs =>
 {
     cqrs.AddHandlersFromAssemblies(typeof(Program).Assembly);
 
-    // The unit of work registered above always wraps idempotency.
-    cqrs.AddIdempotencyBehavior();
 });
 
 builder.Services.AddScoped<SimulatedFaults>();

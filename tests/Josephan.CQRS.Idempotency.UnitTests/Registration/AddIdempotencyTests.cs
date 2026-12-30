@@ -1,4 +1,3 @@
-using Josephan.CQRS.Idempotency.Behaviors;
 using Josephan.CQRS.Idempotency.Cleanup;
 using Josephan.CQRS.Idempotency.InMemory;
 using Josephan.CQRS.Idempotency.Serialization;
@@ -12,26 +11,26 @@ namespace Josephan.CQRS.Idempotency.UnitTests.Registration;
 public class AddIdempotencyTests
 {
     [Fact]
-    public void Default_UsesInMemoryStoreAsSingleton()
+    public void WithoutAChoice_RegistersNoStore()
     {
         var services = new ServiceCollection();
         services.AddIdempotency();
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetService<IIdempotencyStore>().ShouldBeNull();
+    }
+
+    [Fact]
+    public void UseInMemory_RegistersSingletonStoreCleanupAndSerializer()
+    {
+        var services = new ServiceCollection();
+        services.AddIdempotency(b => b.UseInMemory());
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<IIdempotencyStore>();
 
         store.ShouldBeOfType<InMemoryIdempotencyStore>();
-        provider.GetRequiredService<IIdempotencyStore>().ShouldBeSameAs(store);
         provider.GetRequiredService<InMemoryIdempotencyStore>().ShouldBeSameAs(store);
-    }
-
-    [Fact]
-    public void Default_RegistersCleanupServiceAndJsonSerializer()
-    {
-        var services = new ServiceCollection();
-        services.AddIdempotency();
-        using var provider = services.BuildServiceProvider();
-
         provider.GetServices<IHostedService>().ShouldContain(s => s is IdempotencyCleanupService);
         provider.GetServices<IHostedService>().ShouldContain(s => s is InMemoryStoreWarningService);
         provider.GetRequiredService<IIdempotencySerializer>().ShouldBeOfType<JsonIdempotencySerializer>();
@@ -241,26 +240,15 @@ public class AddIdempotencyTests
     }
 
     [Fact]
-    public void AddIdempotencyBehavior_RegistersTheCommandBehavior()
+    public void AddIdempotency_RegistersTheBehaviorOnce()
     {
         var services = new ServiceCollection();
 
-        services.AddCQRS(c => c.AddIdempotencyBehavior());
+        services.AddIdempotency();
+        services.AddCQRS();
 
         services.Where(d =>
             d.ServiceType == typeof(IPipelineBehavior<,>) &&
-            d.ImplementationType == typeof(IdempotencyBehavior<,>)).ShouldHaveSingleItem();
-    }
-
-    [Fact]
-    public void AddIdempotencyBehavior_CalledTwice_RegistersOnce()
-    {
-        var services = new ServiceCollection();
-
-        services.AddCQRS(c => c.AddIdempotencyBehavior().AddIdempotencyBehavior());
-
-        services.Where(d =>
-            d.ServiceType == typeof(IPipelineBehavior<,>) &&
-            d.ImplementationType == typeof(IdempotencyBehavior<,>)).ShouldHaveSingleItem();
+            d.ImplementationType == typeof(PerContext.RoutedIdempotencyBehavior<,>)).ShouldHaveSingleItem();
     }
 }

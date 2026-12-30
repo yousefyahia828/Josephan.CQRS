@@ -1,4 +1,3 @@
-using Josephan.CQRS.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -78,13 +77,11 @@ public sealed class EfCoreUnitOfWorkTests(PostgreSqlFixture fixture) : IAsyncLif
         var services = new ServiceCollection();
         services.AddSingleton<HandlerProbe>();
         services.AddDbContext<OrdersContext>(o => o.UseNpgsql(_dataSource));
-        services.AddEntityFrameworkUnitOfWork<OrdersContext>();
-        services.AddIdempotency(b => b.UsePostgres(
+        services.AddEntityFrameworkUnitOfWork<OrdersContext>(u => u.UsePostgresIdempotency(
             _ => _dataSource, o => o.Schema = PostgreSqlFixture.TestSchema));
         services.AddCQRS(c =>
         {
             c.AddHandlersFromAssemblies(typeof(EfCoreUnitOfWorkTests).Assembly);
-            c.AddIdempotencyBehavior();
         });
 
         _provider = services.BuildServiceProvider(validateScopes: true);

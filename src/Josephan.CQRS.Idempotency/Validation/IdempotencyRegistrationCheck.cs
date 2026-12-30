@@ -1,28 +1,28 @@
-using System.Diagnostics;
-using Josephan.CQRS.Idempotency.Behaviors;
+using Josephan.CQRS.Idempotency.PerContext;
+using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Josephan.CQRS.Idempotency.Validation;
 
-[DebuggerStepThrough]
-[DebuggerNonUserCode]
 internal static class IdempotencyRegistrationCheck
 {
-    /// <summary>
-    /// Finds the commands that implement <see cref="IIdempotentCommandBase"/> and have a registered handler
-    /// while the idempotency behavior is not registered.
-    /// </summary>
-    public static IReadOnlyList<Type> FindUnprotectedCommands(IServiceCollection services)
+    public static IReadOnlyList<Type> FindCommandsWithoutStore(IServiceCollection services)
     {
-        var behaviorRegistered = services.Any(d =>
-            d.ServiceType == typeof(IPipelineBehavior<,>) &&
-            (d.ImplementationType == typeof(IdempotencyBehavior<,>) ||
-             d.ImplementationType == typeof(PerContext.RoutedIdempotencyBehavior<,>)));
-
-        if (behaviorRegistered)
+        // A fallback store takes every command that its context does not.
+        if (services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(IIdempotencyStore)))
         {
             return [];
         }
+
+        var map = services
+            .Where(d => !d.IsKeyedService && d.ServiceType == typeof(CommandContextMap))
+            .Select(d => (CommandContextMap?)d.ImplementationInstance)
+            .FirstOrDefault();
+
+        var stores = services
+            .Where(d => !d.IsKeyedService && d.ImplementationInstance is ContextStore)
+            .Select(d => ((ContextStore)d.ImplementationInstance!).Key)
+            .ToHashSet();
 
         return services
             .Select(d => d.ServiceType)
@@ -32,6 +32,10 @@ internal static class IdempotencyRegistrationCheck
                 !command.ContainsGenericParameters &&
                 typeof(IIdempotentCommandBase).IsAssignableFrom(command))
             .Distinct()
+            .Where(command =>
+                map is null ||
+                command.IsDefined(typeof(NoTransactionAttribute), inherit: false) ||
+                !stores.Contains(map.Find(command)))
             .OrderBy(command => command.FullName, StringComparer.Ordinal)
             .ToList();
     }

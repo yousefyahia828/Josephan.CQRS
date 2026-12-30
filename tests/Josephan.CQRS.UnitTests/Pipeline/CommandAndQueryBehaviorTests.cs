@@ -1,5 +1,5 @@
-using Shouldly;
 using Josephan.CQRS.UnitTests.Support;
+using Shouldly;
 
 namespace Josephan.CQRS.UnitTests.Pipeline;
 

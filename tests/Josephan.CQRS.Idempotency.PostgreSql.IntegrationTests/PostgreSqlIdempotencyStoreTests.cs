@@ -2,8 +2,8 @@ using Josephan.CQRS.Idempotency.Testing;
 using Josephan.CQRS.UnitOfWork;
 using Npgsql;
 using NSubstitute;
-using System.Data.Common;
 using Shouldly;
+using System.Data.Common;
 
 namespace Josephan.CQRS.Idempotency.PostgreSql.IntegrationTests;
 

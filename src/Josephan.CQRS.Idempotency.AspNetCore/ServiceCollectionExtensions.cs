@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using Josephan.CQRS.Idempotency.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Diagnostics;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

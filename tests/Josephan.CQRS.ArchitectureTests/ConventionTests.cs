@@ -1,7 +1,7 @@
-using System.Runtime.CompilerServices;
 using Josephan.CQRS.Idempotency;
 using Josephan.CQRS.UnitOfWork;
 using Shouldly;
+using System.Runtime.CompilerServices;
 
 namespace Josephan.CQRS.ArchitectureTests;
 

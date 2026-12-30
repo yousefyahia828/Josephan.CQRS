@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using Josephan.CQRS.UnitOfWork;
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace Josephan.CQRS.Idempotency.Behaviors;
