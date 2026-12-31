@@ -101,7 +101,7 @@ public sealed class IdempotencyCleanupServiceTests : IDisposable
     public void AddIdempotency_RegistersTheCleanupService_ForAnyStore()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseStore(_ => Substitute.For<IIdempotencyStore>()));
+        services.AddIdempotency(b => b.UseFallbackStore(_ => Substitute.For<IIdempotencyStore>()));
         using var provider = services.BuildServiceProvider();
 
         provider.GetServices<IHostedService>().ShouldContain(s => s is IdempotencyCleanupService);

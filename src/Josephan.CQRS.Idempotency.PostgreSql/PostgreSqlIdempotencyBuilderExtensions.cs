@@ -22,7 +22,7 @@ public static class PostgreSqlIdempotencyBuilderExtensions
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException">A schema or table name is not a valid identifier.</exception>
     /// <exception cref="InvalidOperationException">A store was already selected.</exception>
-    public static IdempotencyBuilder UsePostgres(
+    public static IdempotencyBuilder UsePostgresFallback(
         this IdempotencyBuilder builder,
         string connectionString,
         Action<PostgreSqlIdempotencyOptions>? configure = null)
@@ -45,7 +45,7 @@ public static class PostgreSqlIdempotencyBuilderExtensions
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException">A schema or table name is not a valid identifier.</exception>
     /// <exception cref="InvalidOperationException">A store was already selected.</exception>
-    public static IdempotencyBuilder UsePostgres(
+    public static IdempotencyBuilder UsePostgresFallback(
         this IdempotencyBuilder builder,
         Func<IServiceProvider, NpgsqlDataSource> dataSourceFactory,
         Action<PostgreSqlIdempotencyOptions>? configure = null)
@@ -65,7 +65,7 @@ public static class PostgreSqlIdempotencyBuilderExtensions
         bool ownsDataSource,
         PostgreSqlIdempotencyOptions options)
     {
-        builder.UseStore(
+        builder.UseFallbackStore(
             sp => new PostgreSqlIdempotencyStore(
                 sp.GetService<IDbTransactionAccessor>() ?? throw new InvalidOperationException(
                     "The PostgreSQL store needs an IDbTransactionAccessor, and none is registered. " +

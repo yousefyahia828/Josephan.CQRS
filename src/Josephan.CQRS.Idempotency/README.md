@@ -18,7 +18,7 @@ services.AddEntityFrameworkUnitOfWork<AppDbContext>(u => u
 For commands without a database context, choose a fallback store:
 
 ```csharp
-services.AddIdempotency(b => b.UseInMemory());    // one server only
+services.AddIdempotency(b => b.UseInMemoryFallback());    // one server only
 ```
 
 No store is chosen for you. The pipeline behavior is added by either call.

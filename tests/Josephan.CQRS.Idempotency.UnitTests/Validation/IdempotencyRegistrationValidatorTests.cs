@@ -70,7 +70,7 @@ public sealed class IdempotencyRegistrationValidatorTests : IDisposable
     [Fact]
     public async Task WithAFallbackStore_StartsNormally()
     {
-        _services.AddIdempotency(b => b.UseInMemory());
+        _services.AddIdempotency(b => b.UseInMemoryFallback());
         _services.AddCQRS();
         AddIdempotentHandler();
         AddIdempotentVoidHandler();

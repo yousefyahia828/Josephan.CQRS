@@ -60,7 +60,7 @@ public static class IdempotencyServiceCollectionExtensions
         if (services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(IIdempotencyStore)))
         {
             throw new InvalidOperationException(
-                "IIdempotencyStore is already registered. Register stores only through AddIdempotency(b => b.UseStore(...)).");
+                "IIdempotencyStore is already registered. Register stores only through AddIdempotency(b => b.UseFallbackStore(...)).");
         }
 
         if (services.Any(d => d.ServiceType == typeof(IIdempotencySerializer)))

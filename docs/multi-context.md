@@ -37,7 +37,7 @@ Without Entity Framework Core, register a keyed `IUnitOfWork` and call `AddUnitO
 services.AddIdempotency(i =>
 {
     i.Options.Retention = TimeSpan.FromDays(7);
-    i.UseInMemory(); // optional, single server only
+    i.UseInMemoryFallback(); // optional, single server only
 });
 ```
 
@@ -76,4 +76,4 @@ Under a host, an idempotent command without a store fails startup.
 - With a unit of work and no idempotency registration, an idempotent command throws. Without a unit of work and without `AddIdempotency`, it runs every time.
 - Nothing checks that a context's store uses the same database as the context. Using another database breaks the guarantee.
 - Without a host, registration mistakes appear when the command runs.
-- The provider methods on `AddIdempotency` (`UsePostgres`, `UseSqlServer`) need an unkeyed `IDbTransactionAccessor`, which the EF Core registration does not provide.
+- The provider methods on `AddIdempotency` (`UsePostgresFallback`, `UseSqlServerFallback`) need an unkeyed `IDbTransactionAccessor`, which the EF Core registration does not provide.

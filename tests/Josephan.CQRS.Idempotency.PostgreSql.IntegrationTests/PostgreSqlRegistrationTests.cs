@@ -18,7 +18,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(CreateTransactionAccessor());
-        services.AddIdempotency(b => b.UsePostgres(ConnectionString));
+        services.AddIdempotency(b => b.UsePostgresFallback(ConnectionString));
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<IIdempotencyStore>();
@@ -37,7 +37,7 @@ public class PostgreSqlRegistrationTests
         using var dataSource = NpgsqlDataSource.Create(ConnectionString);
         var services = new ServiceCollection();
         services.AddSingleton(CreateTransactionAccessor());
-        services.AddIdempotency(b => b.UsePostgres(_ => dataSource));
+        services.AddIdempotency(b => b.UsePostgresFallback(_ => dataSource));
         using var provider = services.BuildServiceProvider();
 
         provider.GetRequiredService<IIdempotencyStore>().ShouldBeOfType<PostgreSqlIdempotencyStore>();
@@ -48,7 +48,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(CreateTransactionAccessor());
-        services.AddIdempotency(b => b.UsePostgres(ConnectionString));
+        services.AddIdempotency(b => b.UsePostgresFallback(ConnectionString));
         services.ShouldNotContain(d => d.ServiceType.Name == "InMemoryIdempotencyStore");
     }
 
@@ -57,7 +57,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
 
-        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UsePostgres(ConnectionString).UseInMemory()));
+        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UsePostgresFallback(ConnectionString).UseInMemoryFallback()));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
 
-        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgres(" ")));
+        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgresFallback(" ")));
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
 
-        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgres(ConnectionString, o => o.Schema = schema)));
+        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgresFallback(ConnectionString, o => o.Schema = schema)));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
 
-        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgres(
+        Should.Throw<ArgumentException>(() => services.AddIdempotency(b => b.UsePostgresFallback(
                 ConnectionString, o => o.TableName = new string('t', 49))));
     }
 
@@ -95,7 +95,7 @@ public class PostgreSqlRegistrationTests
     {
         var services = new ServiceCollection();
 
-        Should.Throw<ArgumentOutOfRangeException>(() => services.AddIdempotency(b => b.UsePostgres(
+        Should.Throw<ArgumentOutOfRangeException>(() => services.AddIdempotency(b => b.UsePostgresFallback(
                 ConnectionString, o => o.CleanupBatchSize = 0)));
     }
 

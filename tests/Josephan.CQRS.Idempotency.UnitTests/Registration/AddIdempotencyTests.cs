@@ -24,7 +24,7 @@ public class AddIdempotencyTests
     public void UseInMemory_RegistersSingletonStoreCleanupAndSerializer()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseInMemory());
+        services.AddIdempotency(b => b.UseInMemoryFallback());
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<IIdempotencyStore>();
@@ -75,7 +75,7 @@ public class AddIdempotencyTests
     public void UseInMemory_Explicit_BehavesLikeDefault()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseInMemory());
+        services.AddIdempotency(b => b.UseInMemoryFallback());
         using var provider = services.BuildServiceProvider();
 
         provider.GetRequiredService<IIdempotencyStore>().ShouldBeOfType<InMemoryIdempotencyStore>();
@@ -86,7 +86,7 @@ public class AddIdempotencyTests
     {
         var store = Substitute.For<IIdempotencyStore>();
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseStore(_ => store));
+        services.AddIdempotency(b => b.UseFallbackStore(_ => store));
         using var provider = services.BuildServiceProvider();
 
         var descriptor = services.Where(d => d.ServiceType == typeof(IIdempotencyStore)).ShouldHaveSingleItem();
@@ -100,7 +100,7 @@ public class AddIdempotencyTests
     {
         var store = Substitute.For<IIdempotencyStore>();
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseStore(_ => store, ServiceLifetime.Scoped));
+        services.AddIdempotency(b => b.UseFallbackStore(_ => store, ServiceLifetime.Scoped));
 
         var descriptor = services.Where(d => d.ServiceType == typeof(IIdempotencyStore)).ShouldHaveSingleItem();
 
@@ -111,7 +111,7 @@ public class AddIdempotencyTests
     public void UseStore_Typed_RegistersTypeWithRequestedLifetime()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseStore<InMemoryIdempotencyStore>(ServiceLifetime.Scoped));
+        services.AddIdempotency(b => b.UseFallbackStore<InMemoryIdempotencyStore>(ServiceLifetime.Scoped));
 
         var descriptor = services.Where(d => d.ServiceType == typeof(IIdempotencyStore)).ShouldHaveSingleItem();
 
@@ -124,7 +124,7 @@ public class AddIdempotencyTests
     {
         var store = Substitute.For<IIdempotencyStore>();
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseStore(_ => store));
+        services.AddIdempotency(b => b.UseFallbackStore(_ => store));
         using var provider = services.BuildServiceProvider();
 
         provider.GetService<InMemoryIdempotencyStore>().ShouldBeNull();
@@ -137,7 +137,7 @@ public class AddIdempotencyTests
         var store = Substitute.For<IIdempotencyStore>();
         var services = new ServiceCollection();
 
-        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UseInMemory().UseStore(_ => store)));
+        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UseInMemoryFallback().UseFallbackStore(_ => store)));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class AddIdempotencyTests
         var store = Substitute.For<IIdempotencyStore>();
         var services = new ServiceCollection();
 
-        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UseStore(_ => store).UseInMemory()));
+        Should.Throw<InvalidOperationException>(() => services.AddIdempotency(b => b.UseFallbackStore(_ => store).UseInMemoryFallback()));
     }
 
     [Fact]

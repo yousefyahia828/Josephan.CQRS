@@ -17,14 +17,14 @@ public static class SqlServerIdempotencyBuilderExtensions
     /// <param name="connectionString">The connection string of the business database.</param>
     /// <param name="configure">Optional settings.</param>
     /// <returns>The same builder.</returns>
-    public static IdempotencyBuilder UseSqlServer(
+    public static IdempotencyBuilder UseSqlServerFallback(
         this IdempotencyBuilder builder,
         string connectionString,
         Action<SqlServerIdempotencyOptions>? configure = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-        return builder.UseSqlServer(_ => connectionString, configure);
+        return builder.UseSqlServerFallback(_ => connectionString, configure);
     }
 
     /// <summary>Stores idempotency keys in SQL Server.</summary>
@@ -32,7 +32,7 @@ public static class SqlServerIdempotencyBuilderExtensions
     /// <param name="connectionStringFactory">Returns the connection string of the business database.</param>
     /// <param name="configure">Optional settings.</param>
     /// <returns>The same builder.</returns>
-    public static IdempotencyBuilder UseSqlServer(
+    public static IdempotencyBuilder UseSqlServerFallback(
         this IdempotencyBuilder builder,
         Func<IServiceProvider, string> connectionStringFactory,
         Action<SqlServerIdempotencyOptions>? configure = null)
@@ -45,7 +45,7 @@ public static class SqlServerIdempotencyBuilderExtensions
         options.Validate();
 
         // The store is scoped so that it sees the transaction of the current scope.
-        builder.UseStore(
+        builder.UseFallbackStore(
             sp => new SqlServerIdempotencyStore(
                 sp.GetService<IDbTransactionAccessor>() ?? throw new InvalidOperationException(
                     "The SQL Server store needs an IDbTransactionAccessor, and none is registered. " +

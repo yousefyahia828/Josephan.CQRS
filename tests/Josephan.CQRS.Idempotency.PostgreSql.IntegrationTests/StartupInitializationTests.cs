@@ -107,7 +107,7 @@ public sealed class StartupInitializationTests(PostgreSqlFixture fixture) : IAsy
         var schema = NewSchema();
         var services = new ServiceCollection();
         services.AddSingleton(CreateTransactionAccessor());
-        services.AddIdempotency(b => b.UsePostgres(fixture.ConnectionString, o =>
+        services.AddIdempotency(b => b.UsePostgresFallback(fixture.ConnectionString, o =>
         {
             o.Schema = schema;
             o.TableName = "keys";
