@@ -12,7 +12,8 @@ public class DependencyTests : BaseTest
             .ResideInAssembly(CoreAssembly)
             .Should()
             .NotDependOnAnyTypesThat().ResideInAssembly(
-                UnitOfWorkAssembly, IdempotencyAssembly, PostgreSqlAssembly, EntityFrameworkAssembly)
+                UnitOfWorkAssembly, IdempotencyAssembly, PostgreSqlAssembly, EntityFrameworkAssembly,
+                SqlServerAssembly, AspNetCoreAssembly)
             .Check(Architecture);
     }
 
@@ -24,7 +25,8 @@ public class DependencyTests : BaseTest
             .ResideInAssembly(UnitOfWorkAssembly)
             .Should()
             .NotDependOnAnyTypesThat().ResideInAssembly(
-                IdempotencyAssembly, PostgreSqlAssembly, EntityFrameworkAssembly)
+                IdempotencyAssembly, PostgreSqlAssembly, EntityFrameworkAssembly,
+                SqlServerAssembly, AspNetCoreAssembly)
             .Check(Architecture);
     }
 
@@ -36,7 +38,8 @@ public class DependencyTests : BaseTest
             .ResideInAssembly(IdempotencyAssembly)
             .Should()
             .NotDependOnAnyTypesThat().ResideInAssembly(
-                PostgreSqlAssembly, EntityFrameworkAssembly)
+                PostgreSqlAssembly, EntityFrameworkAssembly,
+                SqlServerAssembly, AspNetCoreAssembly)
             .Check(Architecture);
     }
 
@@ -48,7 +51,7 @@ public class DependencyTests : BaseTest
             .ResideInAssembly(PostgreSqlAssembly)
             .Should()
             .NotDependOnAnyTypesThat().ResideInAssembly(
-                EntityFrameworkAssembly)
+                EntityFrameworkAssembly, SqlServerAssembly, AspNetCoreAssembly)
             .Check(Architecture);
     }
 
@@ -60,7 +63,32 @@ public class DependencyTests : BaseTest
             .ResideInAssembly(EntityFrameworkAssembly)
             .Should()
             .NotDependOnAnyTypesThat().ResideInAssembly(
-                IdempotencyAssembly, PostgreSqlAssembly)
+                IdempotencyAssembly, PostgreSqlAssembly,
+                SqlServerAssembly, AspNetCoreAssembly)
+            .Check(Architecture);
+    }
+
+    [Fact]
+    public void SqlServer_ShouldNot_DependOn_EntityFrameworkUnitOfWorkOrOtherIntegrations()
+    {
+        Types()
+            .That()
+            .ResideInAssembly(SqlServerAssembly)
+            .Should()
+            .NotDependOnAnyTypesThat().ResideInAssembly(
+                EntityFrameworkAssembly, PostgreSqlAssembly, AspNetCoreAssembly)
+            .Check(Architecture);
+    }
+
+    [Fact]
+    public void AspNetCore_ShouldNot_DependOn_ProvidersOrEntityFramework()
+    {
+        Types()
+            .That()
+            .ResideInAssembly(AspNetCoreAssembly)
+            .Should()
+            .NotDependOnAnyTypesThat().ResideInAssembly(
+                PostgreSqlAssembly, SqlServerAssembly, EntityFrameworkAssembly)
             .Check(Architecture);
     }
 }

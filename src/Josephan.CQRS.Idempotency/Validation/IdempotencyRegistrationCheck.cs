@@ -6,18 +6,15 @@ namespace Josephan.CQRS.Idempotency.Validation;
 
 internal static class IdempotencyRegistrationCheck
 {
-    public static IReadOnlyList<Type> FindCommandsWithoutStore(IServiceCollection services)
+    public static IReadOnlyList<Type> FindCommandsWithoutStore(
+        IServiceCollection services,
+        IUnitOfWorkContexts? contexts)
     {
         // A fallback store takes every command that its context does not.
         if (services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(IIdempotencyStore)))
         {
             return [];
         }
-
-        var map = services
-            .Where(d => !d.IsKeyedService && d.ServiceType == typeof(CommandContextMap))
-            .Select(d => (CommandContextMap?)d.ImplementationInstance)
-            .FirstOrDefault();
 
         var stores = services
             .Where(d => !d.IsKeyedService && d.ImplementationInstance is ContextStore)
@@ -33,9 +30,9 @@ internal static class IdempotencyRegistrationCheck
                 typeof(IIdempotentCommandBase).IsAssignableFrom(command))
             .Distinct()
             .Where(command =>
-                map is null ||
+                contexts is null ||
                 command.IsDefined(typeof(NoTransactionAttribute), inherit: false) ||
-                !stores.Contains(map.Find(command)))
+                !stores.Contains(contexts.FindKey(command)))
             .OrderBy(command => command.FullName, StringComparer.Ordinal)
             .ToList();
     }

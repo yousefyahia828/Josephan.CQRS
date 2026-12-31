@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Josephan.CQRS;
 using Josephan.CQRS.UnitOfWork;
 
@@ -33,11 +34,63 @@ public static class UnitOfWorkServiceCollectionExtensions
         {
             map = new CommandContextMap();
             services.AddSingleton(map);
+            services.AddSingleton<IUnitOfWorkContexts>(new UnitOfWorkContexts(map));
             AddFirstBehavior(services);
         }
 
         map.AddContext(contextKey);
         configure?.Invoke(new UnitOfWorkBuilder(services, contextKey, map));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Places the idempotency behavior inside the unit of work, whatever the order of the calls,
+    /// and records that idempotency is set up. Josephan.CQRS.Idempotency calls this.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="behaviorType">The open generic pipeline behavior.</param>
+    /// <returns>The same service collection.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static IServiceCollection AddIdempotencyBehaviorInsideUnitOfWork(
+        this IServiceCollection services,
+        Type behaviorType)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(behaviorType);
+
+        if (services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(IdempotencyRegistered)))
+        {
+            return services;
+        }
+
+        services.AddSingleton<IdempotencyRegistered>();
+
+        // After the unit of work if it is there. Otherwise first, and a later unit of work goes before it.
+        var first = -1;
+        var unitOfWork = -1;
+
+        for (var index = 0; index < services.Count; index++)
+        {
+            if (services[index].ServiceType != typeof(IPipelineBehavior<,>))
+            {
+                continue;
+            }
+
+            if (first < 0)
+            {
+                first = index;
+            }
+
+            if (services[index].ImplementationType == typeof(RoutedUnitOfWorkBehavior<,>))
+            {
+                unitOfWork = index;
+            }
+        }
+
+        var position = unitOfWork >= 0 ? unitOfWork + 1 : first >= 0 ? first : services.Count;
+
+        services.Insert(position, ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), behaviorType));
 
         return services;
     }

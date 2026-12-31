@@ -1,6 +1,7 @@
+using Josephan.CQRS.UnitOfWork;
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency.Validation;
 
@@ -11,7 +12,8 @@ namespace Josephan.CQRS.Idempotency.Validation;
 [DebuggerNonUserCode]
 internal sealed class IdempotencyRegistrationValidator(
     IServiceCollection services,
-    IdempotencyOptions options) : IHostedLifecycleService
+    IdempotencyOptions options,
+    IUnitOfWorkContexts? contexts) : IHostedLifecycleService
 {
     private const int MaxListed = 10;
 
@@ -26,7 +28,7 @@ internal sealed class IdempotencyRegistrationValidator(
 
         try
         {
-            unprotected = IdempotencyRegistrationCheck.FindCommandsWithoutStore(services);
+            unprotected = IdempotencyRegistrationCheck.FindCommandsWithoutStore(services, contexts);
         }
         catch (InvalidOperationException exception)
         {

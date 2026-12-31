@@ -18,47 +18,15 @@ internal sealed class IdempotencyServices
         }
 
         services.AddSingleton<IdempotencyServices>();
-        services.AddSingleton<IdempotencyRegistered>();
         services.TryAddSingleton(new IdempotencyOptions());
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<IdempotencyInitializationService>();
         services.AddHostedService<IdempotencyCleanupService>();
         services.AddHostedService(sp => new IdempotencyRegistrationValidator(
-            services, sp.GetRequiredService<IdempotencyOptions>()));
+            services, sp.GetRequiredService<IdempotencyOptions>(), sp.GetService<IUnitOfWorkContexts>()));
         services.AddHostedService(sp => new IdempotencyNameValidator(
             services, sp.GetRequiredService<IdempotencyOptions>()));
 
-        AddBehavior(services);
-    }
-
-    // Inside the unit of work if there is one, otherwise before every other behavior.
-    private static void AddBehavior(IServiceCollection services)
-    {
-        var first = -1;
-        var unitOfWork = -1;
-
-        for (var index = 0; index < services.Count; index++)
-        {
-            if (services[index].ServiceType != typeof(IPipelineBehavior<,>))
-            {
-                continue;
-            }
-
-            if (first < 0)
-            {
-                first = index;
-            }
-
-            if (services[index].ImplementationType == typeof(RoutedUnitOfWorkBehavior<,>))
-            {
-                unitOfWork = index;
-            }
-        }
-
-        var position = unitOfWork >= 0 ? unitOfWork + 1 : first >= 0 ? first : services.Count;
-
-        services.Insert(
-            position,
-            ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), typeof(RoutedIdempotencyBehavior<,>)));
+        services.AddIdempotencyBehaviorInsideUnitOfWork(typeof(RoutedIdempotencyBehavior<,>));
     }
 }

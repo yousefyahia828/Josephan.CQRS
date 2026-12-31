@@ -12,10 +12,8 @@ internal sealed class RoutedUnitOfWorkBehavior<TRequest, TResponse>(
     : ICommandPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
-    // By name, because this package does not reference Josephan.CQRS.Idempotency.
-    private static readonly bool IsIdempotent = typeof(TRequest)
-        .GetInterfaces()
-        .Any(type => type.FullName == "Josephan.CQRS.Idempotency.IIdempotentCommandBase");
+    private static readonly bool IsIdempotent =
+        typeof(IRequiresIdempotency).IsAssignableFrom(typeof(TRequest));
 
     public async Task<TResponse> Handle(
         TRequest request,
