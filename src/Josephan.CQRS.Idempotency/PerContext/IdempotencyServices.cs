@@ -18,6 +18,7 @@ internal sealed class IdempotencyServices
         }
 
         services.AddSingleton<IdempotencyServices>();
+        services.AddSingleton<IdempotencyRegistered>();
         services.TryAddSingleton(new IdempotencyOptions());
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<IdempotencyInitializationService>();

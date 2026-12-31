@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using Josephan.CQRS.Idempotency.SqlServer;
 using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
-using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency;
 
@@ -47,7 +47,10 @@ public static class SqlServerIdempotencyBuilderExtensions
         // The store is scoped so that it sees the transaction of the current scope.
         builder.UseStore(
             sp => new SqlServerIdempotencyStore(
-                sp.GetRequiredService<IDbTransactionAccessor>(),
+                sp.GetService<IDbTransactionAccessor>() ?? throw new InvalidOperationException(
+                    "The SQL Server store needs an IDbTransactionAccessor, and none is registered. " +
+                    "If this database belongs to a unit of work context, choose the store on that context " +
+                    "with UseSqlServerIdempotency(...). Otherwise, register your own IDbTransactionAccessor."),
                 sp.GetRequiredService<SqlServerStoreResources>(),
                 options,
                 sp.GetRequiredService<TimeProvider>()),

@@ -77,8 +77,7 @@ Set `Lease` longer than your slowest command.
 - Each context has its own store. A command whose context has none uses the fallback store.
 - A `[NoTransaction]` command uses the fallback store.
 - The host fails to start when an idempotent command has no store.
-- If you register no store and never call `AddIdempotency`, idempotent commands run every time without an error.
-- The store of a context must use the same database as the context. This is not checked.
+- With a unit of work and no idempotency registration, an idempotent command throws. Without a unit of work and without `AddIdempotency`, it runs every time.- The store of a context must use the same database as the context. This is not checked.
 - The key is the command name and `CommandId`. In a multi-tenant system, put the tenant in the command or make sure IDs are unique across tenants.
 - Responses are serialized with `System.Text.Json` by default; replace it with `UseSerializer`.
 - Returned failure results are successful executions, so they are stored and replayed.

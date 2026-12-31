@@ -1,5 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Josephan.CQRS.UnitOfWork;
 
@@ -12,11 +12,23 @@ internal sealed class RoutedUnitOfWorkBehavior<TRequest, TResponse>(
     : ICommandPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
+    // By name, because this package does not reference Josephan.CQRS.Idempotency.
+    private static readonly bool IsIdempotent = typeof(TRequest)
+        .GetInterfaces()
+        .Any(type => type.FullName == "Josephan.CQRS.Idempotency.IIdempotentCommandBase");
+
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TRequest, TResponse> next,
         CancellationToken cancellationToken)
     {
+        if (IsIdempotent && services.GetService<IdempotencyRegistered>() is null)
+        {
+            throw new InvalidOperationException(
+                $"{typeof(TRequest).FullName} is idempotent, but no idempotency store is registered. " +
+                "Add UsePostgresIdempotency or UseSqlServerIdempotency to its context, or call AddIdempotency.");
+        }
+
         // Leaves the current context in place for nested commands.
         if (typeof(TRequest).IsDefined(typeof(NoTransactionAttribute), inherit: false))
         {
