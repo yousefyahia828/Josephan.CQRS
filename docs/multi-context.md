@@ -73,7 +73,7 @@ Under a host, an idempotent command without a store fails startup.
 
 ## Known limits
 
-- With neither `AddIdempotency` nor a context store, an idempotent command runs every time without an error.
+- With a unit of work and no idempotency registration, an idempotent command throws. Without a unit of work and without `AddIdempotency`, it runs every time.
 - Nothing checks that a context's store uses the same database as the context. Using another database breaks the guarantee.
 - Without a host, registration mistakes appear when the command runs.
 - The provider methods on `AddIdempotency` (`UsePostgres`, `UseSqlServer`) need an unkeyed `IDbTransactionAccessor`, which the EF Core registration does not provide.
