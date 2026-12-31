@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageId>Josephan.CQRS.Idempotency</PackageId>
-    <Version>1.0.0-preview.2</Version>
+    <Version>1.0.0-preview.3</Version>
 	<PackageReleaseNotes>Added [IdempotencyName] for stable command keys. The host now fails to start if idempotency is registered before the unit of work.</PackageReleaseNotes>
     <Description>Idempotent commands for Josephan.CQRS, with response replay and an in-memory store.</Description>
     <PackageTags>cqrs;idempotency;josephan</PackageTags>
