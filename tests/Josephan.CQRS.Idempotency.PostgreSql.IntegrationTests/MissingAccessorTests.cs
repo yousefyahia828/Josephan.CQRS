@@ -9,7 +9,7 @@ public sealed class MissingAccessorTests
     public async Task FallbackStore_WithoutAnAccessor_SaysWhatToDo()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UsePostgres("Host=localhost;Database=none"));
+        services.AddIdempotency(b => b.UsePostgresFallback("Host=localhost;Database=none"));
 
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();

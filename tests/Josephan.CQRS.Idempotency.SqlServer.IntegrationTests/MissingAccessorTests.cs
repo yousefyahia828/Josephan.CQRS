@@ -9,7 +9,7 @@ public sealed class MissingAccessorTests
     public async Task FallbackStore_WithoutAnAccessor_SaysWhatToDo()
     {
         var services = new ServiceCollection();
-        services.AddIdempotency(b => b.UseSqlServer("Server=localhost;Database=none;TrustServerCertificate=true"));
+        services.AddIdempotency(b => b.UseSqlServerFallback("Server=localhost;Database=none;TrustServerCertificate=true"));
 
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();

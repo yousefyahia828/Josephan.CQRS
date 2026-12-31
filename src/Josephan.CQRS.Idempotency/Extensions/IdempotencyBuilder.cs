@@ -40,7 +40,7 @@ public sealed class IdempotencyBuilder
     /// </summary>
     /// <returns>The same builder.</returns>
     /// <exception cref="InvalidOperationException">A store was already selected.</exception>
-    public IdempotencyBuilder UseInMemory()
+    public IdempotencyBuilder UseInMemoryFallback()
     {
         ChooseStore();
 
@@ -59,7 +59,7 @@ public sealed class IdempotencyBuilder
     /// <param name="lifetime">The lifetime of the store. Defaults to singleton.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="InvalidOperationException">A store was already selected.</exception>
-    public IdempotencyBuilder UseStore<TStore>(
+    public IdempotencyBuilder UseFallbackStore<TStore>(
         ServiceLifetime lifetime = ServiceLifetime.Singleton)
         where TStore : class, IIdempotencyStore
     {
@@ -77,7 +77,7 @@ public sealed class IdempotencyBuilder
     /// <param name="lifetime">The lifetime of the store. Defaults to singleton.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="InvalidOperationException">A store was already selected.</exception>
-    public IdempotencyBuilder UseStore(
+    public IdempotencyBuilder UseFallbackStore(
         Func<IServiceProvider, IIdempotencyStore> factory,
         ServiceLifetime lifetime = ServiceLifetime.Singleton)
     {
@@ -136,7 +136,7 @@ public sealed class IdempotencyBuilder
         if (_storeChosen)
         {
             throw new InvalidOperationException(
-                "A store was already selected. Call only one of UseInMemory() or UseStore().");
+                "A store was already selected. Call only one of UseInMemoryFallback() or UseFallbackStore().");
         }
 
         _storeChosen = true;

@@ -41,7 +41,7 @@ public class PipelineIntegrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<ExecutionCounter>();
-        services.AddIdempotency(b => b.UseInMemory());
+        services.AddIdempotency(b => b.UseInMemoryFallback());
         services.AddCQRS(options =>
         {
             options.AddHandlersFromAssemblies(typeof(PipelineIntegrationTests).Assembly);
