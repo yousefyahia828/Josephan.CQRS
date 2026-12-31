@@ -29,7 +29,9 @@ public abstract class BaseTest
             UnitOfWorkAssembly,
             IdempotencyAssembly,
             PostgreSqlAssembly,
-            EntityFrameworkAssembly)
+            EntityFrameworkAssembly,
+            AspNetCoreAssembly,
+            SqlServerAssembly)
         .Build();
 
     protected static Assembly[] Packages =>

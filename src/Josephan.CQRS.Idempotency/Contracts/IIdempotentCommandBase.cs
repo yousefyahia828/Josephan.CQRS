@@ -1,10 +1,12 @@
+using Josephan.CQRS.UnitOfWork;
+
 namespace Josephan.CQRS.Idempotency;
 
 /// <summary>
 /// Shared contract of idempotent commands. Implement <see cref="IIdempotentCommand"/> or
 /// <see cref="IIdempotentCommand{TResponse}"/> instead of this interface.
 /// </summary>
-public interface IIdempotentCommandBase
+public interface IIdempotentCommandBase : IRequiresIdempotency
 {
     /// <summary>
     /// Identifies one logical operation so that retries of it can be recognized.

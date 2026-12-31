@@ -1,8 +1,8 @@
+using System.Diagnostics;
 using Josephan.CQRS.Idempotency.Behaviors;
 using Josephan.CQRS.Idempotency.Serialization;
 using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
-using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency.PerContext;
 
@@ -21,7 +21,7 @@ internal sealed class RoutedIdempotencyBehavior<TCommand, TResponse>(IServicePro
         // A [NoTransaction] command has no context of its own, even inside another command.
         var key = typeof(TCommand).IsDefined(typeof(NoTransactionAttribute), inherit: false)
             ? null
-            : CurrentContext.Key;
+            : services.GetService<IUnitOfWorkContexts>()?.CurrentKey;
 
         var store = (key is null ? null : services.GetKeyedService<IIdempotencyStore>(key))
             ?? services.GetService<IIdempotencyStore>()
