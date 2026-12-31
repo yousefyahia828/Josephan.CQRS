@@ -1,8 +1,8 @@
+using System.Diagnostics;
 using Josephan.CQRS.Idempotency.PostgreSql;
 using Josephan.CQRS.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using System.Diagnostics;
 
 namespace Josephan.CQRS.Idempotency;
 
@@ -67,7 +67,10 @@ public static class PostgreSqlIdempotencyBuilderExtensions
     {
         builder.UseStore(
             sp => new PostgreSqlIdempotencyStore(
-                sp.GetRequiredService<IDbTransactionAccessor>(),
+                sp.GetService<IDbTransactionAccessor>() ?? throw new InvalidOperationException(
+                    "The PostgreSQL store needs an IDbTransactionAccessor, and none is registered. " +
+                    "If this database belongs to a unit of work context, choose the store on that context " +
+                    "with UsePostgresIdempotency(...). Otherwise, register your own IDbTransactionAccessor."),
                 sp.GetRequiredService<PostgreSqlStoreResources>(),
                 options,
                 sp.GetRequiredService<TimeProvider>()),
