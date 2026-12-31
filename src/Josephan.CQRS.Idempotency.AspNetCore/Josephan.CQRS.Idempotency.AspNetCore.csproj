@@ -1,8 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <PackageId>Josephan.CQRS.Idempotency.AspNetCore</PackageId>
-    <Version>1.0.0-preview.3</Version>
+    <Version>1.0.0-preview.4</Version>
     <Description>ASP.NET Core exception handler that turns Josephan.CQRS.Idempotency exceptions into problem details responses.</Description>
     <PackageTags>cqrs;idempotency;aspnetcore;josephan</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

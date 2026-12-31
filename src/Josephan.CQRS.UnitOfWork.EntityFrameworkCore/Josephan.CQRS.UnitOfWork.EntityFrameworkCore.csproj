@@ -1,8 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <PackageId>Josephan.CQRS.UnitOfWork.EntityFrameworkCore</PackageId>
-    <Version>1.0.0-preview.3</Version>
+    <Version>1.0.0-preview.4</Version>
     <Description>Entity Framework Core implementation of Josephan.CQRS.UnitOfWork.</Description>
     <PackageTags>cqrs;unit-of-work;efcore;josephan</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
